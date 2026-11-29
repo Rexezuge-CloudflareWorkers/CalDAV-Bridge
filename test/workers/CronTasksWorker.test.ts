@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { databaseCleanupHandle } = vi.hoisted(() => ({
   databaseCleanupHandle: vi.fn(),
@@ -10,7 +10,7 @@ vi.mock('@caldav-bridge/background/scheduled', () => ({
   },
 }));
 
-import { CronTasksWorker } from '@caldav-bridge/background/CronTasksWorker';
+import { CronTasksWorker, MAX_RUN_AGE_MS } from '@caldav-bridge/background/CronTasksWorker';
 
 describe('CronTasksWorker', () => {
   beforeEach(() => {
@@ -81,6 +81,57 @@ describe('CronTasksWorker', () => {
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({ status: 'failed' });
     consoleError.mockRestore();
+  });
+
+  describe('stale run expiry', () => {
+    const START = 1_778_200_000_000;
+
+    // A cleanup whose D1 call never settles; the clock is faked (Date only) so
+    // the run's age is set rather than waited for.
+    async function startWedgedRun(worker: CronTasksWorker): Promise<void> {
+      databaseCleanupHandle.mockReturnValueOnce(new Promise<void>(() => undefined));
+      void worker.fetch(runRequest());
+      await vi.waitFor(() => expect(databaseCleanupHandle).toHaveBeenCalledOnce());
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(START);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('still blocks a run younger than the maximum age', async () => {
+      const worker = new CronTasksWorker(fakeDurableObjectState(), {} as Env);
+      await startWedgedRun(worker);
+
+      vi.setSystemTime(START + MAX_RUN_AGE_MS - 1);
+      const response = await worker.fetch(runRequest());
+
+      expect(response.status).toBe(202);
+      await expect(response.json()).resolves.toEqual({ status: 'already_running' });
+    });
+
+    it('expires a wedged run older than the maximum age and starts a new one', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const worker = new CronTasksWorker(fakeDurableObjectState(), {} as Env);
+      await startWedgedRun(worker);
+
+      vi.setSystemTime(START + MAX_RUN_AGE_MS);
+      const response = await worker.fetch(runRequest());
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({ status: 'completed' });
+      expect(databaseCleanupHandle).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Expiring a cron run'), expect.anything());
+
+      // The replacement released the guard; the still-hung run does not hold it.
+      const next = await worker.fetch(runRequest());
+      await expect(next.json()).resolves.toEqual({ status: 'completed' });
+    });
   });
 
   it('rejects unsupported routes and methods', async () => {

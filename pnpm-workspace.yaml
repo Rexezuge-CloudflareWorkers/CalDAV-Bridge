@@ -10,3 +10,13 @@ minimumReleaseAgeExclude:
   - terser@5.48.0
   - '@rexezuge/*'
   - wrangler@4.93.1
+
+catalog:
+  '@rexezuge/d1': 1.9.4
+  '@rexezuge/errors': 1.9.4
+  '@rexezuge/http': 1.9.4
+  '@rexezuge/identity': 1.9.4
+  '@rexezuge/runtime': 1.9.4
+  '@rexezuge/shared': 1.9.4
+  '@rexezuge/tooling': 1.9.4
+  '@rexezuge/web': 1.9.4

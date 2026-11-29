@@ -18,10 +18,10 @@
   },
   "dependencies": {
     "@caldav-bridge/shared": "workspace:*",
-    "@rexezuge/d1": "1.9.2",
-    "@rexezuge/errors": "1.9.1",
-    "@rexezuge/identity": "1.9.2",
-    "@rexezuge/shared": "1.9.1"
+    "@rexezuge/d1": "catalog:",
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/identity": "catalog:",
+    "@rexezuge/shared": "catalog:"
   },
   "devDependencies": {
     "@types/node": "26.6.x",

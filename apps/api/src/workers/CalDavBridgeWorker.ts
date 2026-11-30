@@ -1,8 +1,9 @@
 import { isD1DailyLimitError, openSession, readBookmark, withBookmark } from '@rexezuge/d1';
-import { DEFAULT_ALLOWED_METHODS } from '@rexezuge/http';
+import { DEFAULT_ALLOWED_METHODS, errorDocument } from '@rexezuge/http';
 import { createApiApp } from '@rexezuge/http/hono';
 import type { ApiApp } from '@rexezuge/http/hono';
 import { AbstractEntrypointWorker, createLogger } from '@rexezuge/runtime';
+import { DavResponseBuilder } from '@caldav-bridge/backend-services/calendar';
 import { ConfigurationManager } from '@caldav-bridge/backend-runtime/config';
 import { RetryAfterError } from '@caldav-bridge/shared';
 import { DAV_RESOURCE_MAX_BYTES } from '@caldav-bridge/shared/constants';
@@ -22,6 +23,13 @@ const DEFAULT_MAX_BODY_BYTES = 1_048_576;
  * MOVE, LOCK, MKCALENDAR ...) is refused with a 405 that lists exactly these in `Allow`.
  */
 const DAV_METHODS: readonly string[] = ['PROPFIND', 'REPORT'];
+
+/**
+ * True for the CalDAV plane: `/dav` and everything under it.
+ */
+function isDavPath(path: string): boolean {
+  return path === '/dav' || path.startsWith('/dav/');
+}
 
 /**
  * Builds the application.
@@ -50,6 +58,10 @@ function createCalDavBridgeApp(): ApiApp<Env> {
       dailyLimit: isD1DailyLimitError,
       // A provider throttle carries its `Retry-After` through to the client that has to retry.
       headers: (_status, error) => (error instanceof RetryAfterError ? error.headers : {}),
+      // A CalDAV client parses `DAV:error` XML (RFC 4918 section 16), so a rejection the kit answers on the DAV plane (405,
+      // 413, 429, the error boundary) is XML too. The kit owns the status, `Allow`, `Retry-After` and security headers; the
+      // message is the kit's redacted, already-exposable one. `/user/*` and `/api/*` keep the JSON envelope.
+      shapes: [{ match: isDavPath, toBody: (error) => errorDocument(DavResponseBuilder.errorBody(error.message), 'application/xml') }],
     },
     auth: {
       '/user/*': userAuthentication(),

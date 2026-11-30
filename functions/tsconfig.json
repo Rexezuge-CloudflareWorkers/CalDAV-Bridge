@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // No `types: ["node"]`: this is a Cloudflare Pages Function, so it needs the generated Workers types
+    // (`PagesFunction`, `Fetcher`, `Headers`), which `worker-configuration.d.ts` supplies at the repo root.
+    "types": [],
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": ["**/*.ts", "../worker-configuration.d.ts"]
+}

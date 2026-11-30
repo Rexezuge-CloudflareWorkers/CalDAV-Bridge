@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "migrations": [
+    {
+      "name": "0001_create_database.sql",
+      "sha256": "e160d5303b1a93e55f1a0dbe8e6c777c1bc4a5178a988867724f2a57fe5a4987"
+    },
+    {
+      "name": "0002_add_caldav_credential_username.sql",
+      "sha256": "6f65766d8b16d616281210098e3bb389dd39a200dfb3a9c58bec8bb2dcc0bc07"
+    },
+    {
+      "name": "0003_add_calendar_object_sync_state.sql",
+      "sha256": "142c5363964b3e9d5e6d4e308728920ccf4103e37e6eb43c163c05d9f5e08720"
+    },
+    {
+      "name": "0004_decouple_user_identity.sql",
+      "sha256": "c31995061adc1b0a3fe0ec7943a9ee09f16c735e32534a76ef502960c081c2df"
+    },
+    {
+      "name": "0005_calendar_sync_counter.sql",
+      "sha256": "97eaebbb65ecef95edb7a7c5f844eb6541416a0ae08e7d11bd3712f475582c23"
+    },
+    {
+      "name": "0006_converge_user_identity.sql",
+      "sha256": "d16a6538b52dabf0733e0812a3ad1cb47f500275197d030d21642009c0fc01d8"
+    }
+  ]
+}

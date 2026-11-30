@@ -16,8 +16,6 @@
     "paths": {
       "@caldav-bridge/backend-runtime": ["./src"],
       "@caldav-bridge/backend-runtime/*": ["./src/*"],
-      "@caldav-bridge/backend-errors": ["../backend-errors/src"],
-      "@caldav-bridge/backend-errors/*": ["../backend-errors/src/*"],
       "@caldav-bridge/shared": ["../shared/src"],
       "@caldav-bridge/shared/*": ["../shared/src/*"]
     }

@@ -15,10 +15,14 @@
     "@rexezuge/d1": "catalog:",
     "@rexezuge/errors": "catalog:",
     "@rexezuge/http": "catalog:",
-    "@rexezuge/identity": "catalog:",
     "@rexezuge/runtime": "catalog:",
     "@rexezuge/shared": "catalog:",
-    "hono": "^4.13.14"
+    "hono": "^4.13.14",
+    "@caldav-bridge/contracts": "workspace:*",
+    "@rexezuge/contracts": "catalog:",
+    "chanfana": "^3.4.0",
+    "zod": "4.6.7",
+    "@rexezuge/identity": "catalog:"
   },
   "devDependencies": {
     "@types/node": "26.6.x",

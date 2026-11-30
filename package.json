@@ -26,7 +26,6 @@
     "@rexezuge/shared": "catalog:",
     "@rexezuge/tooling": "catalog:",
     "@rexezuge/web": "catalog:",
-    "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "26.6.x",
     "@types/react": "^19.3.x",
@@ -48,7 +47,16 @@
     "typescript-eslint": "^8.71.x",
     "vite": "^8.3.x",
     "vitest": "^4.1.11",
-    "wrangler": "^4.153.0"
+    "wrangler": "^4.153.0",
+    "@rexezuge/cli": "catalog:",
+    "@rexezuge/contracts": "catalog:",
+    "@rexezuge/testing": "catalog:",
+    "eslint-plugin-regexp": "3.3.3",
+    "eslint-plugin-sonarjs": "4.2.2",
+    "eslint-plugin-unicorn": "76.0.0",
+    "zod": "4.6.7",
+    "@testing-library/dom": "^10.4.2"
   },
-  "packageManager": "pnpm@11.2.2"
+  "packageManager": "pnpm@11.2.2",
+  "prettier": "@rexezuge/tooling/prettier"
 }

@@ -1,22 +1,35 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+  # The test suite is a workspace project so `pnpm -r typecheck` reaches it and pnpm links the bare specifiers its files import.
+  - 'test'
 allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+# SDK 1.19.0 was published inside the release-age window; drop these once it has aged (they pin exactly this version).
 minimumReleaseAgeExclude:
-  - miniflare@4.20260520.0
-  - terser@5.48.0
-  - '@rexezuge/*'
-  - wrangler@4.93.1
+  - '@rexezuge/cli@1.19.0'
+  - '@rexezuge/contracts@1.19.0'
+  - '@rexezuge/d1@1.19.0'
+  - '@rexezuge/errors@1.19.0'
+  - '@rexezuge/http@1.19.0'
+  - '@rexezuge/identity@1.19.0'
+  - '@rexezuge/runtime@1.19.0'
+  - '@rexezuge/shared@1.19.0'
+  - '@rexezuge/testing@1.19.0'
+  - '@rexezuge/tooling@1.19.0'
+  - '@rexezuge/web@1.19.0'
 
 catalog:
-  '@rexezuge/d1': 1.9.4
-  '@rexezuge/errors': 1.9.4
-  '@rexezuge/http': 1.9.4
-  '@rexezuge/identity': 1.9.4
-  '@rexezuge/runtime': 1.9.4
-  '@rexezuge/shared': 1.9.4
-  '@rexezuge/tooling': 1.9.4
-  '@rexezuge/web': 1.9.4
+  '@rexezuge/cli': 1.19.0
+  '@rexezuge/contracts': 1.19.0
+  '@rexezuge/d1': 1.19.0
+  '@rexezuge/errors': 1.19.0
+  '@rexezuge/http': 1.19.0
+  '@rexezuge/identity': 1.19.0
+  '@rexezuge/runtime': 1.19.0
+  '@rexezuge/shared': 1.19.0
+  '@rexezuge/testing': 1.19.0
+  '@rexezuge/tooling': 1.19.0
+  '@rexezuge/web': 1.19.0

@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { cn } from '~/lib/utils';
-import { NOTICE_TIMEOUT_MS } from '@rexezuge/web';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { cn, configureClassMerge, NOTICE_TIMEOUT_MS } from '@rexezuge/web';
+import { twMerge } from 'tailwind-merge';
 import { parseRoute, providerLabels, routePath } from '~/types';
 import type { ProviderId } from '~/types';
 
 describe('cn', () => {
+  beforeAll(() => configureClassMerge(twMerge));
+  afterAll(() => configureClassMerge(null));
+
   it('joins class names', () => {
     expect(cn('a', 'b')).toBe('a b');
   });

@@ -1,4 +1,4 @@
-import { cn } from '../../lib/utils';
+import { cn } from '@rexezuge/web';
 import type { Route } from '../../types';
 
 const TABS: { id: Route['page']; label: string }[] = [

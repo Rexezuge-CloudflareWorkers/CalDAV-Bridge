@@ -39,7 +39,7 @@ The pipelines are thin callers of the SDK's reusable workflows (`.github/workflo
 
 **Background app** (`apps/background/`): `CronTasksWorker` extends the kit's `CronTasksDurableObject` (the class name is the deployed Durable Object class, see wrangler migrations `v1`-`v3`) and registers `DatabaseCleanupTask` (`AbstractScheduledTask`). The API worker forwards `scheduled` through the kit's default `onScheduled` (`cronTasksNamespace`).
 
-**Web** (`apps/web/`): `createApiClient` + `createContractClient` over the same contracts (`lib/api.ts`), `useCurrentUser` and `LocalizedCurrentUserGate` (`SpaApp.tsx`, kit-owned gate strings), `createSpaI18n` (`i18n.ts`). Local `components/ui` copies stay (they carry this app's styling).
+**Web** (`apps/web/`): `createApiClient` + `createContractClient` over the same contracts (`lib/api.ts`), `useCurrentUser` and `LocalizedCurrentUserGate` (`SpaApp.tsx`, kit-owned gate strings), `createSpaI18n` (`i18n.ts`). `Button`, `Card`, `Badge`, `Input` and `Select` are the kit's; `main.tsx` registers `configureClassMerge(twMerge)` once. Only `components/ui/Label.tsx` (a body-size label) and `ConnectionBadge` stay local.
 
 **Packages**: `shared` (constants, models, request schemas, `BaseUrlUtil`, `CalDavCredentialUtil`, `RetryAfterError`), `contracts` (the endpoints the SPA and worker share), `backend-runtime` (`ConfigurationManager`: add env vars through its namespace groups), `backend-data` (DAOs on the kit's `BaseDAO`/`EncryptedDAO`), `provider-clients` (per-provider calendar/OAuth2 utils behind a facade), `backend-services` (business logic and the pure DAV helpers).
 

@@ -1,6 +1,5 @@
-import { Button } from '../ui/Button';
-import { Input, Label, Select } from '../ui/Input';
-import { Card } from '../ui/Card';
+import { Button, Card, Input, Select } from '@rexezuge/web';
+import { Label } from '../ui/Label';
 import type { ProviderId } from '../../types';
 
 export function ConnectForm({
@@ -69,7 +68,7 @@ export function ConnectForm({
           />
         </div>
         <div className="flex flex-col sm:flex-row gap-3 sm:justify-start mt-1">
-          <Button onClick={onSubmit} loading={submitting}>
+          <Button variant="primary" onClick={onSubmit} loading={submitting}>
             Create Application
           </Button>
           <Button variant="secondary" onClick={onCancel}>

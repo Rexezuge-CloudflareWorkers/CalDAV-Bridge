@@ -1,7 +1,7 @@
 import { Button } from '../ui/Button';
 import { Card, CardHeader, CardTitle } from '../ui/Card';
 import { Input } from '../ui/Input';
-import { formatExpiryTimestamp, formatTimestamp } from '../../lib/api';
+import { formatExpiryTimestamp, formatTimestamp } from '../../lib/format';
 import type { CalDavCredential } from '../../types';
 
 export function CredentialsSection({
@@ -62,7 +62,7 @@ export function CredentialsSection({
         </div>
       )}
 
-      {credentials.length ? (
+      {credentials.length > 0 ? (
         <div className="w-full overflow-x-auto mt-2 max-h-60 overflow-y-auto">
           <table className="w-full min-w-[640px] border-collapse mt-1">
             <thead>

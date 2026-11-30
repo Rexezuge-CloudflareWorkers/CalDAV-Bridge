@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { NoticeBar, Unauthorized, useNotice } from '@rexezuge/web';
+import { NoticeBar, useCurrentUser, useNotice } from '@rexezuge/web';
+import './i18n';
+import { LocalizedCurrentUserGate } from '@rexezuge/web/i18n';
 import type { Notice } from '@rexezuge/web';
 import { Header } from './components/layout/Header';
 import { ApplicationsView } from './components/views/ApplicationsView';
 import { ConnectView } from './components/views/ConnectView';
 import { ApplicationDetailView } from './components/views/ApplicationDetailView';
-import { useCurrentUser } from './hooks/useCurrentUser';
 import { useRouting } from './hooks/useRouting';
 import { useApplications } from './hooks/useApplications';
 import { useApplicationDetails } from './hooks/useApplicationDetails';
+import { apiClient } from './lib/api';
 import { authorizeOAuth2 } from './services/oauthService';
 import { parseRoute, routePath } from './types';
+import type { CurrentUser } from './types';
 
 /**
  * Seed the first notice from the OAuth2 redirect result, if any.
@@ -26,15 +29,24 @@ export function getInitialNotice(search: string): Notice | null {
   return null;
 }
 
+/**
+ * The session gate over the console: loading, the Zero Trust sign-in screen on 401/403 only, and a retry screen for any
+ * other failure (a 5xx or a network error must never tell a signed-in user to sign in again). The gate's labels ship in
+ * the kit in every supported locale.
+ */
 export default function SpaApp() {
+  const me = useCurrentUser<CurrentUser>(apiClient);
+  return <LocalizedCurrentUserGate state={me}>{(user) => <Console user={user} />}</LocalizedCurrentUserGate>;
+}
+
+function Console({ user }: Readonly<{ user: CurrentUser }>) {
   const { route, navigate, replaceRoute } = useRouting();
   const [isBusy, setIsBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
 
-  const { notice, showNotice } = useNotice({ initial: getInitialNotice(globalThis.location.search) });
-  const { user, authorized } = useCurrentUser();
+  const { notice, showNotice } = useNotice({ initial: getInitialNotice(location.search) });
   const applications = useApplications({ showNotice });
 
   const selectedApplicationId = route.page === 'details' ? route.applicationId : undefined;
@@ -51,31 +63,29 @@ export default function SpaApp() {
 
   // Handle OAuth2 redirect results once on mount, preserving pathname routing.
   useEffect(() => {
-    const params = new URLSearchParams(globalThis.location.search);
+    const params = new URLSearchParams(location.search);
     const oauthResult = params.get('oauth2');
     if (oauthResult === 'connected') {
       const connectedApplicationId = params.get('applicationId');
       if (connectedApplicationId) {
         const next = { page: 'details' as const, applicationId: connectedApplicationId };
-        globalThis.history.replaceState(null, '', routePath(next));
+        history.replaceState(null, '', routePath(next));
         replaceRoute(next);
       }
     }
     if (oauthResult === 'error') {
-      globalThis.history.replaceState(null, '', routePath(parseRoute(globalThis.location.pathname)));
+      history.replaceState(null, '', routePath(parseRoute(location.pathname)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Load applications once the user is authorized.
+  // Load applications once the gate has admitted the user (this component only mounts then).
   useEffect(() => {
-    if (authorized) {
-      applications
-        .loadApplications()
-        .catch((error: unknown) => showNotice('error', error instanceof Error ? error.message : 'Unable To Load CalDAV Bridge.'));
-    }
+    applications
+      .loadApplications()
+      .catch((error: unknown) => showNotice('error', error instanceof Error ? error.message : 'Unable To Load CalDAV Bridge.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authorized]);
+  }, []);
 
   // Load view-specific data when the details view becomes visible (Mail-Otter pattern).
   useEffect(() => {
@@ -104,7 +114,7 @@ export default function SpaApp() {
     setReconnecting(true);
     try {
       const authorizationUrl = await authorizeOAuth2(selectedApplication.applicationId);
-      globalThis.location.assign(authorizationUrl);
+      location.assign(authorizationUrl);
     } catch (error) {
       showNotice('error', error instanceof Error ? error.message : 'Unable To Start OAuth2.');
       setReconnecting(false);
@@ -133,26 +143,6 @@ export default function SpaApp() {
       setIsBusy(false);
     }
   }, [details, showNotice]);
-
-  if (authorized === null) {
-    return (
-      <div className="min-h-screen bg-[var(--color-surface-base)] flex items-center justify-center">
-        <div className="h-10 w-10 rounded-full border-2 border-[var(--color-accent)] border-t-transparent animate-spin" />
-      </div>
-    );
-  }
-
-  if (!authorized || !user) {
-    return (
-      <div className="min-h-screen bg-[var(--color-surface-base)] text-[var(--color-text-primary)] flex items-center justify-center">
-        <Unauthorized
-          title="Access Required"
-          message="You Must Authenticate To Access This Application."
-          actionLabel="Authenticate With Cloudflare Zero Trust"
-        />
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-[var(--color-surface-base)] text-[var(--color-text-primary)]">

@@ -27,14 +27,18 @@ export function Badge({
 
 function variantFor(status: ApplicationStatus): BadgeVariant {
   switch (status) {
-    case 'connected':
+    case 'connected': {
       return 'success';
-    case 'error':
+    }
+    case 'error': {
       return 'error';
-    case 'draft':
+    }
+    case 'draft': {
       return 'warning';
-    default:
+    }
+    default: {
       return 'neutral';
+    }
   }
 }
 

@@ -1,46 +1,7 @@
-export type ProviderId = 'google-calendar' | 'microsoft-outlook-calendar';
+import type { ConnectedApplication } from '@caldav-bridge/contracts';
 
-export type ApplicationStatus = 'draft' | 'connected' | 'error';
-
-export interface CurrentUser {
-  /** Stable account id. Survives an email address change. */
-  userId: string;
-  /** The account's current sign-in address. */
-  email: string;
-  limits: {
-    maxApplicationsPerUser: number;
-    maxCalDavCredentialsPerApplication: number;
-    defaultCalDavCredentialExpiryDays: number;
-  };
-}
-
-export interface ConnectedApplication {
-  applicationId: string;
-  displayName: string;
-  providerId: ProviderId;
-  providerEmail?: string | null;
-  status: ApplicationStatus;
-  oauth2RedirectUri?: string;
-  caldavBaseUrl?: string;
-  credentialCount?: number;
-}
-
-export interface CalDavCredential {
-  credentialId: string;
-  name: string;
-  username: string;
-  passwordPrefix: string;
-  passwordLastFour: string;
-  expiresAt: number;
-  lastUsedAt?: number | null;
-}
-
-export interface ProviderCalendar {
-  id: string;
-  name: string;
-  timeZone?: string;
-  readOnly?: boolean;
-}
+export type ProviderId = ConnectedApplication['providerId'];
+export type ApplicationStatus = ConnectedApplication['status'];
 
 export type Route = { page: 'applications' } | { page: 'connect' } | { page: 'details'; applicationId: string };
 
@@ -51,7 +12,7 @@ export const providerLabels: Record<ProviderId, string> = {
 
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/$/, '');
-  const detailsMatch = path.match(/^\/user\/apps\/([^/]+)$/);
+  const detailsMatch = /^\/user\/apps\/([^/]+)$/.exec(path);
   if (detailsMatch?.[1]) return { page: 'details', applicationId: decodeURIComponent(detailsMatch[1]) };
   if (path === '/user/connect') return { page: 'connect' };
   return { page: 'applications' };
@@ -62,3 +23,5 @@ export function routePath(route: Route): string {
   if (route.page === 'details') return `/user/apps/${encodeURIComponent(route.applicationId)}`;
   return '/user/apps';
 }
+
+export { type CalDavCredential, type CurrentUser, type ProviderCalendar, type ConnectedApplication } from '@caldav-bridge/contracts';

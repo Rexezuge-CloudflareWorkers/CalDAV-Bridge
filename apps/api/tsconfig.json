@@ -1,8 +1,6 @@
 {
   "extends": "@rexezuge/tooling/tsconfig/worker.json",
   "compilerOptions": {
-    "target": "ES2021",
-    "lib": ["ES2021", "DOM"],
     "paths": {
       "@/*": ["./src/*"],
       "@caldav-bridge/background": ["../background/src"],

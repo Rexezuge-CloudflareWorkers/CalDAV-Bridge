@@ -3,7 +3,7 @@
   "compilerOptions": {
     "types": ["node", "vitest/globals"],
     "jsx": "react-jsx",
-    "lib": ["ES2021", "DOM", "DOM.Iterable"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     // Mirrors the aliases in `vitest.config.mts`, so a specifier that resolves at
     // runtime also resolves for the compiler. Without this a type error in a
     // test would only surface in an editor, never in `pnpm typecheck`. Paths are

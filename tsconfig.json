@@ -1,8 +1,6 @@
 {
   "extends": "@rexezuge/tooling/tsconfig/base.json",
   "compilerOptions": {
-    "target": "ES2021",
-    "lib": ["ES2021", "DOM"],
     "types": ["node"]
   }
 }

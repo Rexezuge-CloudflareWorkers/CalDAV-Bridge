@@ -1,8 +1,6 @@
 {
   "extends": "@rexezuge/tooling/tsconfig/web.json",
   "compilerOptions": {
-    "target": "ES2020",
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "paths": {
       "@caldav-bridge/contracts": ["../../packages/contracts/src"],
       "@caldav-bridge/shared": ["../../packages/shared/src"],

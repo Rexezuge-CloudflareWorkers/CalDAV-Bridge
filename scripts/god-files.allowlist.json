@@ -1,5 +1,5 @@
 [
-  "packages/backend-data/src/dao/CalendarObjectMappingDAO.ts",
-  "packages/provider-clients/src/calendar/OutlookCalendarProviderUtil.ts",
-  "packages/backend-services/src/calendar/DavResponseBuilder.ts"
+  { "file": "packages/backend-data/src/dao/CalendarObjectMappingDAO.ts", "lines": 511 },
+  { "file": "packages/provider-clients/src/calendar/OutlookCalendarProviderUtil.ts", "lines": 491 },
+  { "file": "packages/backend-services/src/calendar/DavResponseBuilder.ts", "lines": 486 }
 ]

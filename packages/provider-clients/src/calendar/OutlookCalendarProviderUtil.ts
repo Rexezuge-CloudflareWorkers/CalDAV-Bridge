@@ -4,7 +4,9 @@ import { fetchGraphPages, fetchProviderJson } from './BaseCalendarHttp';
 import { CalendarProviderUtil } from './CalendarProviderUtil';
 import type { CalendarEventRange } from './CalendarProvider';
 
-/** The Microsoft Graph implementation of `ICalendarProvider`, reached only through `CalendarProviderUtil`. */
+/**
+The Microsoft Graph implementation of `ICalendarProvider`, reached only through `CalendarProviderUtil`.
+*/
 class OutlookCalendarProviderUtil {
   public static readonly graphTextBodyRequest: RequestInit = { headers: { Prefer: 'outlook.body-content-type="text"' } };
 
@@ -34,7 +36,7 @@ class OutlookCalendarProviderUtil {
    */
   public static async listEvents(accessToken: string, calendarId: string, range: CalendarEventRange = {}): Promise<CalendarEvent[]> {
     const graphEvents = await OutlookCalendarProviderUtil.listRawEvents(accessToken, calendarId);
-    const events = graphEvents.map(OutlookCalendarProviderUtil.fromGraphEvent);
+    const events = graphEvents.map((event) => OutlookCalendarProviderUtil.fromGraphEvent(event));
     if (!range.start || !range.end) return events;
     const inRange = await OutlookCalendarProviderUtil.listRecurrenceOverrides(accessToken, calendarId, graphEvents, events, {
       start: range.start,
@@ -60,7 +62,7 @@ class OutlookCalendarProviderUtil {
           if (!event) return;
           const url = `https://graph.microsoft.com/v1.0/me/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(master.id || '')}/instances?startDateTime=${encodeURIComponent(range.start)}&endDateTime=${encodeURIComponent(range.end)}&$top=250`;
           const instances = await fetchGraphPages<GraphEvent>(url, accessToken, OutlookCalendarProviderUtil.graphTextBodyRequest);
-          if (instances.length) recurringEventIdsInRange.add(master.id || '');
+          if (instances.length > 0) recurringEventIdsInRange.add(master.id || '');
           const overrides = instances
             .filter((instance) => instance.type === 'exception' && instance.originalStart)
             .map((instance) => ({
@@ -69,7 +71,7 @@ class OutlookCalendarProviderUtil {
               recurrenceId: { dateTime: instance.originalStart, timeZone: 'UTC' },
               recurrence: undefined,
             }));
-          if (overrides.length) event.overrides = overrides;
+          if (overrides.length > 0) event.overrides = overrides;
         }),
     );
     return recurringEventIdsInRange;
@@ -166,10 +168,10 @@ class OutlookCalendarProviderUtil {
     return [{ triggerMinutesBeforeStart: Math.trunc(minutes), description: event.subject || undefined }];
   }
 
-  private static fromGraphRecurrence(recurrence?: GraphPatternedRecurrence | null | undefined): string[] | undefined {
+  private static fromGraphRecurrence(recurrence?: GraphPatternedRecurrence | null): string[] | undefined {
     const pattern = recurrence?.pattern;
-    const range = recurrence?.range;
     if (!pattern?.type) return undefined;
+    const range = recurrence?.range;
 
     const parts: string[] = [];
     const frequency = OutlookCalendarProviderUtil.graphFrequency(pattern.type);
@@ -194,7 +196,7 @@ class OutlookCalendarProviderUtil {
     return [`RRULE:${parts.join(';')}`];
   }
 
-  private static fromGraphDescription(body?: GraphEvent['body'] | undefined): string | undefined {
+  private static fromGraphDescription(body?: GraphEvent['body']): string | undefined {
     if (body?.content === undefined) return undefined;
     if (body.contentType?.toLowerCase() !== 'html') return body.content;
     return OutlookCalendarProviderUtil.unwrapExchangePlainTextHtml(body.content) ?? body.content;
@@ -205,9 +207,9 @@ class OutlookCalendarProviderUtil {
     const plainText = OutlookCalendarProviderUtil.extractPlainTextDiv(content);
     if (plainText === undefined) return undefined;
     const decoded = OutlookCalendarProviderUtil.decodeHtmlEntities(OutlookCalendarProviderUtil.stripExchangeHtml(plainText))
-      .replace(/\r\n?/g, '\n')
+      .replaceAll(/\r\n?/g, '\n')
       .trim();
-    return OutlookCalendarProviderUtil.unwrapExchangePlainTextHtml(decoded, depth + 1) ?? decoded.replace(/[<>]/g, '');
+    return OutlookCalendarProviderUtil.unwrapExchangePlainTextHtml(decoded, depth + 1) ?? decoded.replaceAll(/[<>]/g, '');
   }
 
   /**
@@ -246,7 +248,9 @@ class OutlookCalendarProviderUtil {
     return text;
   }
 
-  /** `<br>`, `<br/>` and `<br />`, with whitespace only around the slash. */
+  /**
+  `<br>`, `<br/>` and `<br />`, with whitespace only around the slash.
+  */
   private static isLineBreakTag(tag: string): boolean {
     if (!tag.startsWith('br')) return false;
     const tail = tag.slice(2).trim();
@@ -280,13 +284,13 @@ class OutlookCalendarProviderUtil {
 
   private static decodeHtmlEntities(value: string): string {
     const namedEntities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-    return value.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
+    return value.replaceAll(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
       if (name.startsWith('#')) {
         // `#x`/`#X` are hexadecimal; the rest is decimal. Out-of-range code points
         // must not throw out of `String.fromCodePoint` and fail the whole listing.
         const hexadecimal = name[1] === 'x' || name[1] === 'X';
         const codePoint = Number.parseInt(name.slice(hexadecimal ? 2 : 1), hexadecimal ? 16 : 10);
-        return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : entity;
+        return codePoint <= 0x10_ff_ff ? String.fromCodePoint(codePoint) : entity;
       }
       return namedEntities[name.toLowerCase()] ?? entity;
     });
@@ -294,18 +298,23 @@ class OutlookCalendarProviderUtil {
 
   private static graphFrequency(type: string): string | undefined {
     switch (type) {
-      case 'daily':
+      case 'daily': {
         return 'DAILY';
-      case 'weekly':
+      }
+      case 'weekly': {
         return 'WEEKLY';
+      }
       case 'absoluteMonthly':
-      case 'relativeMonthly':
+      case 'relativeMonthly': {
         return 'MONTHLY';
+      }
       case 'absoluteYearly':
-      case 'relativeYearly':
+      case 'relativeYearly': {
         return 'YEARLY';
-      default:
+      }
+      default: {
         return undefined;
+      }
     }
   }
 
@@ -313,55 +322,69 @@ class OutlookCalendarProviderUtil {
     const days = (pattern.daysOfWeek || [])
       .map((day) => OutlookCalendarProviderUtil.graphDayToICal(day))
       .filter((day): day is string => Boolean(day));
-    if (!days.length) return undefined;
+    if (days.length === 0) return undefined;
     if (pattern.type === 'weekly') return days.join(',');
     if (pattern.type !== 'relativeMonthly' && pattern.type !== 'relativeYearly') return undefined;
     const ordinal = OutlookCalendarProviderUtil.graphWeekIndex(pattern.index || 'first');
     return ordinal ? `${ordinal}${days[0]}` : days[0];
   }
 
-  private static graphDayToICal(day?: string | undefined): string | undefined {
+  private static graphDayToICal(day?: string): string | undefined {
     switch (day) {
-      case 'sunday':
+      case 'sunday': {
         return 'SU';
-      case 'monday':
+      }
+      case 'monday': {
         return 'MO';
-      case 'tuesday':
+      }
+      case 'tuesday': {
         return 'TU';
-      case 'wednesday':
+      }
+      case 'wednesday': {
         return 'WE';
-      case 'thursday':
+      }
+      case 'thursday': {
         return 'TH';
-      case 'friday':
+      }
+      case 'friday': {
         return 'FR';
-      case 'saturday':
+      }
+      case 'saturday': {
         return 'SA';
-      default:
+      }
+      default: {
         return undefined;
+      }
     }
   }
 
-  private static graphWeekIndex(index?: string | undefined): string | undefined {
+  private static graphWeekIndex(index?: string): string | undefined {
     switch (index) {
-      case 'first':
+      case 'first': {
         return '1';
-      case 'second':
+      }
+      case 'second': {
         return '2';
-      case 'third':
+      }
+      case 'third': {
         return '3';
-      case 'fourth':
+      }
+      case 'fourth': {
         return '4';
-      case 'last':
+      }
+      case 'last': {
         return '-1';
-      default:
+      }
+      default: {
         return undefined;
+      }
     }
   }
 
   private static endDateToUtcStamp(value: string): string {
     return new Date(`${value}T23:59:59Z`)
       .toISOString()
-      .replace(/[-:]/g, '')
+      .replaceAll(/[-:]/g, '')
       .replace(/\.\d{3}Z$/, 'Z');
   }
 
@@ -375,8 +398,8 @@ class OutlookCalendarProviderUtil {
 
   private static toGraphDateTimeValue(value: string, timeZone: string): string {
     if (timeZone === 'UTC') return value;
-    if (!/[zZ]|[+-]\d{2}:?\d{2}$/.test(value)) return value;
-    return OutlookCalendarProviderUtil.formatInTimeZone(value, timeZone) || value.replace(/[zZ]|[+-]\d{2}:?\d{2}$/, '');
+    if (!/(?:z|[+-]\d{2}:?\d{2})$/i.test(value)) return value;
+    return OutlookCalendarProviderUtil.formatInTimeZone(value, timeZone) || value.replace(/(?:z|[+-]\d{2}:?\d{2})$/i, '');
   }
 
   private static toGraphTimeZone(timeZone: string): string {
@@ -443,24 +466,24 @@ interface GraphDateTimeTimeZone {
   timeZone?: string;
 }
 interface GraphPatternedRecurrence {
-  pattern?: GraphRecurrencePattern | undefined;
-  range?: GraphRecurrenceRange | undefined;
+  pattern?: GraphRecurrencePattern;
+  range?: GraphRecurrenceRange;
 }
 interface GraphRecurrencePattern {
-  type?: string | undefined;
-  interval?: number | undefined;
-  daysOfWeek?: string[] | undefined;
-  firstDayOfWeek?: string | undefined;
-  index?: string | undefined;
-  dayOfMonth?: number | undefined;
-  month?: number | undefined;
+  type?: string;
+  interval?: number;
+  daysOfWeek?: string[];
+  firstDayOfWeek?: string;
+  index?: string;
+  dayOfMonth?: number;
+  month?: number;
 }
 interface GraphRecurrenceRange {
-  type?: string | undefined;
-  startDate?: string | undefined;
-  endDate?: string | undefined;
-  numberOfOccurrences?: number | undefined;
-  recurrenceTimeZone?: string | undefined;
+  type?: string;
+  startDate?: string;
+  endDate?: string;
+  numberOfOccurrences?: number;
+  recurrenceTimeZone?: string;
 }
 
 export { OutlookCalendarProviderUtil };

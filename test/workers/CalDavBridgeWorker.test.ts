@@ -1,9 +1,7 @@
-import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 import { CalDavBridgeWorker } from '@/workers';
 import { SPA_HTML } from '@/generated/spa-shell';
-import { asD1Queryable } from '../helpers/d1';
-import { applyMigrations } from '../helpers/migrations';
+import { testEnv } from '../helpers/worker';
 
 /**
  * The routes that answer before any authentication or storage exists: the two
@@ -34,17 +32,18 @@ describe('CalDavBridgeWorker discovery routes', () => {
     expect(response.headers.get('Location')).toBe('/dav/');
   });
 
-  it('answers a CORS preflight on the user routes without a session', async () => {
+  it('grants no cross-origin access: a preflight gets no CORS headers and no session bypass', async () => {
+    // The management API is same-origin (Pages proxies it), so the old wildcard `Access-Control-Allow-Origin: *`
+    // preflight is gone: an OPTIONS on a user route needs a session like any other request.
     const response = await fetchWorker(
       new Request('https://bridge.example.test/user/me', {
         method: 'OPTIONS',
-        headers: { Origin: 'https://bridge.example.test', 'Access-Control-Request-Method': 'GET' },
+        headers: { Origin: 'https://evil.example.test', 'Access-Control-Request-Method': 'GET' },
       }),
     );
 
-    expect(response.status).toBe(204);
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
-    expect(response.headers.get('Access-Control-Allow-Methods')).toContain('GET');
+    expect(response.status).toBe(401);
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
   it('serves the SPA shell from the worker when that is configured', async () => {
@@ -55,6 +54,7 @@ describe('CalDavBridgeWorker discovery routes', () => {
     // behind `userAuthentication`, and without a session the challenge comes
     // first. A real browser always has one.
     const response = await fetchWorker(new Request('https://bridge.example.test/user/nothing-here'), {
+      ENVIRONMENT: 'test',
       DEV_AUTH_EMAIL: 'dev@example.test',
       SERVE_SPA_FROM_WORKER: 'true',
     } as unknown as Env);
@@ -66,6 +66,7 @@ describe('CalDavBridgeWorker discovery routes', () => {
 
   it('falls through to a 404 for an unknown user path when the worker does not serve the SPA', async () => {
     const response = await fetchWorker(new Request('https://bridge.example.test/user/nothing-here'), {
+      ENVIRONMENT: 'test',
       DEV_AUTH_EMAIL: 'dev@example.test',
     } as unknown as Env);
 
@@ -83,7 +84,7 @@ describe('CalDavBridgeWorker DAV routing', () => {
   });
 
   it('returns DAV 404 XML for unknown DAV paths before authentication', async () => {
-    const response = await fetchWorker(new Request('https://bridge.example.test/dav/unknown/path', { method: 'GET' }));
+    const response = await fetchWorker(new Request('https://bridge.example.test/dav/unknown/path'));
 
     expect(response.status).toBe(404);
     expect(response.headers.get('Content-Type')).toBe('application/xml; charset=utf-8');
@@ -101,7 +102,7 @@ describe('CalDavBridgeWorker DAV routing', () => {
 
 describe('CalDavBridgeWorker scheduled tasks', () => {
   it('delegates scheduled events to the singleton cron tasks durable object', async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'completed' })));
+    const fetch = vi.fn().mockResolvedValue(Response.json({ status: 'completed' }));
     const cronTasks = {
       idFromName: vi.fn(() => 'cron-tasks-id'),
       get: vi.fn(() => ({ fetch })),
@@ -109,7 +110,7 @@ describe('CalDavBridgeWorker scheduled tasks', () => {
     const waitUntil = vi.fn();
     const scheduled = {
       cron: '0 4 * * *',
-      scheduledTime: 123456,
+      scheduledTime: 123_456,
       noRetry: vi.fn(),
     } as ScheduledController;
 
@@ -127,7 +128,7 @@ describe('CalDavBridgeWorker scheduled tasks', () => {
     const request = fetch.mock.calls[0][0] as Request;
     expect(request.method).toBe('POST');
     expect(new URL(request.url).pathname).toBe('/run');
-    await expect(request.json()).resolves.toEqual({ cron: '0 4 * * *', scheduledTime: 123456 });
+    await expect(request.json()).resolves.toEqual({ cron: '0 4 * * *', scheduledTime: 123_456 });
   });
 });
 
@@ -139,8 +140,6 @@ describe('CalDavBridgeWorker scheduled tasks', () => {
  * A caller that passes its own env overrides any of these.
  */
 function fetchWorker(request: Request, env: Partial<Env> = {}): Promise<Response> {
-  const database = new DatabaseSync(':memory:');
-  applyMigrations(database);
-  const bindings = { DB: asD1Queryable(database), ...env } as Env;
-  return new CalDavBridgeWorker().fetch(request, bindings, {} as ExecutionContext);
+  const { env: base } = testEnv();
+  return new CalDavBridgeWorker().fetch(request, { ...base, ...env } as Env, {} as ExecutionContext);
 }

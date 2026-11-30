@@ -21,19 +21,19 @@ type DavResourceKind = 'root' | 'principal' | 'calendarHome' | 'calendar' | 'obj
 
 interface DavCalendarObjectResult {
   href: string;
-  event?: CalendarEvent | undefined;
-  status?: number | undefined;
-  syncVersion?: number | undefined;
+  event?: CalendarEvent;
+  status?: number;
+  syncVersion?: number;
 }
 
 interface DavPropertyContext {
   applicationId: string;
-  calendar?: ProviderCalendar | undefined;
-  calendarId?: string | undefined;
-  collectionTag?: string | undefined;
-  syncToken?: string | undefined;
-  event?: CalendarEvent | undefined;
-  objectHref?: string | undefined;
+  calendar?: ProviderCalendar;
+  calendarId?: string;
+  collectionTag?: string;
+  syncToken?: string;
+  event?: CalendarEvent;
+  objectHref?: string;
   /**
    * The event's iCalendar body, serialised at most once per response.
    *
@@ -42,13 +42,17 @@ interface DavPropertyContext {
    * per property, which was two full serialisations for every object in a
    * depth-one PROPFIND.
    */
-  ics?: string | undefined;
+  ics?: string;
 }
 
-/** One property: what it serialises to, given the resource it is on. */
+/**
+One property: what it serialises to, given the resource it is on.
+*/
 type PropertyResolver = (context: DavPropertyContext) => string | undefined;
 
-/** Properties that live in the CalDAV namespace rather than DAV. */
+/**
+Properties that live in the CalDAV namespace rather than DAV.
+*/
 const CALDAV_PROPERTIES: ReadonlySet<string> = new Set([
   'calendar-data',
   'calendar-description',
@@ -59,21 +63,29 @@ const CALDAV_PROPERTIES: ReadonlySet<string> = new Set([
   'supported-calendar-data',
 ]);
 
-/** Properties that live in the calendarserver.org namespace. */
+/**
+Properties that live in the calendarserver.org namespace.
+*/
 const CALENDAR_SERVER_PROPERTIES: ReadonlySet<string> = new Set(['getctag']);
 
-/** The `getlastmodified` of an event, falling back to the response time. */
+/**
+The `getlastmodified` of an event, falling back to the response time.
+*/
 function getlastmodified({ event }: DavPropertyContext): string | undefined {
   if (!event) return undefined;
   return `<D:getlastmodified>${escapeXml(httpDate(event.updated || event.created || event.start.dateTime || event.start.date))}</D:getlastmodified>`;
 }
 
-/** The `displayname` of a principal, which is the application it is bound to. */
+/**
+The `displayname` of a principal, which is the application it is bound to.
+*/
 function principalDisplayName({ applicationId }: DavPropertyContext): string {
   return `<D:displayname>${escapeXml(applicationId)}</D:displayname>`;
 }
 
-/** The iCalendar body, memoised so `getcontentlength` and this share one serialisation. */
+/**
+The iCalendar body, memoised so `getcontentlength` and this share one serialisation.
+*/
 function calendarData(context: DavPropertyContext): string | undefined {
   if (!context.event) return undefined;
   context.ics ??= toIcs(context.event);
@@ -92,8 +104,7 @@ const PROPERTIES: Readonly<Record<string, PropertyResolver>> = {
   displayname: (context) => {
     const { calendar, event, objectHref } = context;
     if (event) return `<D:displayname>${escapeXml(event.summary || objectHref || event.uid)}</D:displayname>`;
-    if (calendar) return `<D:displayname>${escapeXml(calendar.name)}</D:displayname>`;
-    return undefined;
+    return calendar ? `<D:displayname>${escapeXml(calendar.name)}</D:displayname>` : undefined;
   },
   'current-user-principal': ({ applicationId }) =>
     `<D:current-user-principal><D:href>${escapeXml(DavPathUtil.principalHref(applicationId))}</D:href></D:current-user-principal>`,
@@ -118,7 +129,7 @@ const PROPERTIES: Readonly<Record<string, PropertyResolver>> = {
   getetag: ({ event }) => (event ? `<D:getetag>${escapeXml(eventEtag(event))}</D:getetag>` : undefined),
   getcontenttype: ({ event }) => (event ? '<D:getcontenttype>text/calendar; charset=utf-8</D:getcontenttype>' : undefined),
   getcontentlength: (context) => {
-    if (!context.event) return undefined;
+    if (!context.event) return;
     context.ics ??= toIcs(context.event);
     return `<D:getcontentlength>${byteLength(context.ics)}</D:getcontentlength>`;
   },
@@ -138,7 +149,9 @@ function privileges(readOnly: boolean): string {
   return `<D:current-user-privilege-set><D:privilege><D:read/></D:privilege>${writePrivileges}</D:current-user-privilege-set>`;
 }
 
-/** `resourcetype` is the one property whose value depends only on the resource kind. */
+/**
+`resourcetype` is the one property whose value depends only on the resource kind.
+*/
 const RESOURCE_TYPES: Readonly<Record<DavResourceKind, string>> = {
   root: '<D:resourcetype><D:collection/></D:resourcetype>',
   principal: '<D:resourcetype><D:collection/><D:principal/></D:resourcetype>',
@@ -147,13 +160,17 @@ const RESOURCE_TYPES: Readonly<Record<DavResourceKind, string>> = {
   object: '<D:resourcetype/>',
 };
 
-/** `displayname` for the resources whose name does not come from a provider. */
+/**
+`displayname` for the resources whose name does not come from a provider.
+*/
 const FIXED_DISPLAY_NAMES: Readonly<Record<'root' | 'calendarHome', string>> = {
   root: '<D:displayname>CalDAV Bridge</D:displayname>',
   calendarHome: '<D:displayname>Calendars</D:displayname>',
 };
 
-/** What `allprop` returns for each resource kind. */
+/**
+What `allprop` returns for each resource kind.
+*/
 const DEFAULT_PROPERTIES: Readonly<Record<DavResourceKind, string[]>> = {
   root: ['resourcetype', 'displayname', 'current-user-principal', 'principal-URL'],
   principal: ['resourcetype', 'displayname', 'current-user-principal', 'principal-URL', 'calendar-home-set'],
@@ -224,7 +241,9 @@ class DavResponseBuilder {
     );
   }
 
-  /** The `403` a `sync-collection` earns with a token this collection did not issue. */
+  /**
+  The `403` a `sync-collection` earns with a token this collection did not issue.
+  */
   public static invalidSyncToken(): Response {
     return DavResponseBuilder.xmlResponse(
       '<?xml version="1.0" encoding="utf-8"?><D:error xmlns:D="DAV:"><D:valid-sync-token/></D:error>',
@@ -232,7 +251,9 @@ class DavResponseBuilder {
     );
   }
 
-  /** The `403` a `calendar-query` earns with a filter this server cannot evaluate. */
+  /**
+  The `403` a `calendar-query` earns with a filter this server cannot evaluate.
+  */
   public static invalidFilter(reason: string): Response {
     // `valid-filter` is a precondition in the CalDAV namespace, not DAV.
     const body = `<?xml version="1.0" encoding="utf-8"?><D:error xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav"><C:valid-filter/><D:responsedescription>${escapeXml(reason)}</D:responsedescription></D:error>`;
@@ -285,7 +306,7 @@ class DavResponseBuilder {
     request: DavPropfindRequest,
     depth: number,
     objects: DavCalendarObjectResult[] = [],
-    syncToken?: string | undefined,
+    syncToken?: string,
   ): Response {
     const responses = [
       DavResponseBuilder.resourceResponse(DavPathUtil.calendarHref(applicationId, calendar.id), request, 'calendar', {
@@ -383,7 +404,7 @@ class DavResponseBuilder {
     return `${applicationId}:${calendar.id}:${calendarTag}:${highestVersion}`;
   }
 
-  private static multistatus(responses: string[], syncToken?: string | undefined): Response {
+  private static multistatus(responses: string[], syncToken?: string): Response {
     const token = syncToken ? `<D:sync-token>${escapeXml(syncToken)}</D:sync-token>` : '';
     return DavResponseBuilder.xmlResponse(
       `<?xml version="1.0" encoding="utf-8"?><D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav" xmlns:CS="http://calendarserver.org/ns/">${responses.join('')}${token}</D:multistatus>`,
@@ -423,7 +444,7 @@ class DavResponseBuilder {
   }
 
   private static propstat(properties: string[], status: number): string {
-    if (!properties.length) return '';
+    if (properties.length === 0) return '';
     return `<D:propstat><D:prop>${properties.join('')}</D:prop><D:status>HTTP/1.1 ${status} ${statusText(status)}</D:status></D:propstat>`;
   }
 
@@ -433,7 +454,7 @@ class DavResponseBuilder {
   }
 
   private static reportPropRequest(properties: string[]): DavPropfindRequest {
-    return { mode: 'prop', properties: properties.length ? unique(properties) : ['getetag', 'calendar-data'] };
+    return { mode: 'prop', properties: properties.length > 0 ? unique(properties) : ['getetag', 'calendar-data'] };
   }
 
   /**

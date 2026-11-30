@@ -37,7 +37,7 @@ export function ApplicationsView({
             {applications.length}/{user.limits.maxApplicationsPerUser}
           </span>
         </CardHeader>
-        {applications.length ? (
+        {applications.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {applications.map((application, index) => (
               <div

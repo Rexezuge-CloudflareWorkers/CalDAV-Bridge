@@ -1,21 +1,23 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DatabaseSync } from 'node:sqlite';
 
-const MIGRATIONS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../migrations');
+const MIGRATIONS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../migrations');
 
 interface MigrationFile {
   name: string;
   sql: string;
 }
 
-/** Migration files in apply order. */
+/**
+Migration files in apply order.
+*/
 function migrationFiles(): MigrationFile[] {
   return readdirSync(MIGRATIONS_DIR)
     .filter((name) => name.endsWith('.sql'))
     .sort()
-    .map((name) => ({ name, sql: readFileSync(resolve(MIGRATIONS_DIR, name), 'utf-8') }));
+    .map((name) => ({ name, sql: readFileSync(path.resolve(MIGRATIONS_DIR, name), 'utf8') }));
 }
 
 /**

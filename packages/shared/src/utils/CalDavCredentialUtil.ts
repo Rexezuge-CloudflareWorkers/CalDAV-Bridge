@@ -49,8 +49,8 @@ class CalDavCredentialUtil {
   }
 
   public static generateUsername(): string {
-    const animal = USERNAME_ANIMALS[CalDavCredentialUtil.randomInteger(USERNAME_ANIMALS.length)]!;
-    const digits = CalDavCredentialUtil.randomInteger(10000).toString().padStart(4, '0');
+    const animal = USERNAME_ANIMALS[CalDavCredentialUtil.randomInteger(USERNAME_ANIMALS.length)];
+    const digits = CalDavCredentialUtil.randomInteger(10_000).toString().padStart(4, '0');
     return `${animal}${digits}`;
   }
 
@@ -68,11 +68,11 @@ class CalDavCredentialUtil {
 
   private static randomInteger(maxExclusive: number): number {
     const values = new Uint32Array(1);
-    const limit = Math.floor(0xffffffff / maxExclusive) * maxExclusive;
+    const limit = Math.floor(0xff_ff_ff_ff / maxExclusive) * maxExclusive;
     do {
       crypto.getRandomValues(values);
-    } while (values[0]! >= limit);
-    return values[0]! % maxExclusive;
+    } while (values[0] >= limit);
+    return values[0] % maxExclusive;
   }
 }
 

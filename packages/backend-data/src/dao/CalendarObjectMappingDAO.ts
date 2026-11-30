@@ -1,14 +1,16 @@
 import { InternalServerError } from '@rexezuge/errors';
 import type { CalendarObjectMappingInternal } from '@caldav-bridge/shared/model';
 import { TimestampUtil, UUIDUtil } from '@rexezuge/shared';
-import type { D1Queryable } from '../utils';
+import type { D1Queryable } from '@rexezuge/d1';
 import type { D1PreparedStatement } from '@rexezuge/d1';
 import { BaseDAO } from '@rexezuge/d1';
 
 const MAPPING_COLUMNS =
   'object_id, application_id, calendar_id, href, provider_event_id, uid, etag, deleted_at, sync_version, created_at, updated_at';
 
-/** One mapping, by its CalDAV href. */
+/**
+One mapping, by its CalDAV href.
+*/
 const SELECT_BY_HREF = `
   SELECT ${MAPPING_COLUMNS}
   FROM calendar_object_mappings
@@ -16,7 +18,9 @@ const SELECT_BY_HREF = `
   LIMIT 1
 `;
 
-/** One mapping, by the provider's own event id. */
+/**
+One mapping, by the provider's own event id.
+*/
 const SELECT_BY_PROVIDER_EVENT_ID = `
   SELECT ${MAPPING_COLUMNS}
   FROM calendar_object_mappings
@@ -24,7 +28,9 @@ const SELECT_BY_PROVIDER_EVENT_ID = `
   LIMIT 1
 `;
 
-/** Every mapping in a collection, optionally including tombstones. */
+/**
+Every mapping in a collection, optionally including tombstones.
+*/
 const SELECT_BY_CALENDAR = `
   SELECT ${MAPPING_COLUMNS}
   FROM calendar_object_mappings
@@ -54,8 +60,8 @@ interface CalendarObjectMapping {
   href: string;
   providerEventId: string;
   uid: string;
-  etag?: string | null | undefined;
-  deletedAt?: number | null | undefined;
+  etag?: string | null;
+  deletedAt?: number | null;
   syncVersion: number;
 }
 
@@ -95,7 +101,7 @@ class CalendarObjectMappingDAO extends BaseDAO {
   public async syncSnapshot(
     applicationId: string,
     calendarId: string,
-    events: Array<{ href: string; providerEventId: string; uid: string; etag?: string | undefined }>,
+    events: Array<{ href: string; providerEventId: string; uid: string; etag?: string }>,
   ): Promise<{ live: CalendarObjectMapping[]; deleted: CalendarObjectMapping[]; syncVersion: number }> {
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const existing = await this.listByCalendar(applicationId, calendarId, true);
@@ -108,14 +114,14 @@ class CalendarObjectMappingDAO extends BaseDAO {
     // -- previously the whole retained tombstone set was re-read and re-sent on
     // every full snapshot, and folded into the collection tag, without bound.
     const tombstones = existing.filter(
-      (mapping) => !mapping.deletedAt && !events.some((event) => event.providerEventId === mapping.providerEventId),
+      (mapping) => !mapping.deletedAt && events.every((event) => event.providerEventId !== mapping.providerEventId),
     );
 
     const changed: Array<{
       href: string;
       providerEventId: string;
       uid: string;
-      etag?: string | undefined;
+      etag?: string;
       objectId: string;
       insert: boolean;
     }> = [];
@@ -137,7 +143,7 @@ class CalendarObjectMappingDAO extends BaseDAO {
     const missing = tombstones.filter((mapping) => !seenProviderIds.has(mapping.providerEventId));
     // Nothing moved, so no version is issued -- but the caller still needs the
     // collection's live contents to answer a full-snapshot query.
-    if (!changed.length && !missing.length) {
+    if (changed.length === 0 && missing.length === 0) {
       const current = await this.listByCalendar(applicationId, calendarId);
       return { live: current, deleted: [], syncVersion: await this.getMaxSyncVersion(applicationId, calendarId) };
     }
@@ -170,7 +176,7 @@ class CalendarObjectMappingDAO extends BaseDAO {
   private buildSyncStatements(
     applicationId: string,
     calendarId: string,
-    changed: Array<{ href: string; providerEventId: string; uid: string; etag?: string | undefined; objectId: string; insert: boolean }>,
+    changed: Array<{ href: string; providerEventId: string; uid: string; etag?: string; objectId: string; insert: boolean }>,
     deletedHrefs: string[],
     syncVersion: number,
     now: number,
@@ -281,7 +287,9 @@ class CalendarObjectMappingDAO extends BaseDAO {
     return rows.map((row) => this.toMapping(row));
   }
 
-  /** Tombstone every live mapping whose provider event is no longer present. Returns the newly deleted set. */
+  /**
+  Tombstone every live mapping whose provider event is no longer present. Returns the newly deleted set.
+  */
   public async markMissingProviderEventsDeleted(
     applicationId: string,
     calendarId: string,
@@ -289,7 +297,7 @@ class CalendarObjectMappingDAO extends BaseDAO {
   ): Promise<CalendarObjectMapping[]> {
     const liveMappings = await this.listByCalendar(applicationId, calendarId);
     const missingMappings = liveMappings.filter((mapping) => !providerEventIds.has(mapping.providerEventId));
-    if (!missingMappings.length) return [];
+    if (missingMappings.length === 0) return [];
 
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const syncVersion = await this.bumpSyncVersion(applicationId, calendarId);
@@ -420,7 +428,7 @@ class CalendarObjectMappingDAO extends BaseDAO {
 
   private matchesSnapshot(
     mapping: CalendarObjectMapping,
-    event: { href: string; providerEventId: string; uid: string; etag?: string | undefined },
+    event: { href: string; providerEventId: string; uid: string; etag?: string },
   ): boolean {
     return (
       !mapping.deletedAt &&

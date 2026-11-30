@@ -13,7 +13,9 @@ function openDatabase(): DatabaseSync {
   return database;
 }
 
-/** An account as it looks after migration 0004: a frozen anchor, a login address, a verified registry row. */
+/**
+An account as it looks after migration 0004: a frozen anchor, a login address, a verified registry row.
+*/
 function insertAccount(database: DatabaseSync, anchor: string, id: string, currentEmail: string, verified = true): void {
   database
     .prepare('INSERT INTO users (email, created_at, updated_at, id, current_email) VALUES (?, ?, ?, ?, ?)')
@@ -195,7 +197,9 @@ describe('UserIdentityService.resolveOrRegister', () => {
   it('resolves a legacy row through its anchor, matching pre-0004 data', async () => {
     // No registry row and no `current_email`: the address *is* the anchor on a
     // database predating 0004.
-    database.prepare('INSERT INTO users (email, created_at, updated_at, id) VALUES (?, ?, ?, ?)').run('legacy@example.com', 100, 100, 'user-legacy');
+    database
+      .prepare('INSERT INTO users (email, created_at, updated_at, id) VALUES (?, ?, ?, ?)')
+      .run('legacy@example.com', 100, 100, 'user-legacy');
 
     const account = await service.resolveOrRegister('legacy@example.com');
 

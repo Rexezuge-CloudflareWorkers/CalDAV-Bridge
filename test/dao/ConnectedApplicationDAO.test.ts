@@ -68,7 +68,9 @@ describe('ConnectedApplicationDAO', () => {
 
     // The client secret must not be readable in the column.
     expect(row.encrypted_credentials).not.toContain('client-secret');
-    await expect(decryptSecret({ ciphertext: row.encrypted_credentials, iv: row.credentials_iv }, MASTER_KEY)).resolves.toContain('client-secret');
+    await expect(decryptSecret({ ciphertext: row.encrypted_credentials, iv: row.credentials_iv }, MASTER_KEY)).resolves.toContain(
+      'client-secret',
+    );
   });
 
   it('returns the full application with decrypted credentials', async () => {

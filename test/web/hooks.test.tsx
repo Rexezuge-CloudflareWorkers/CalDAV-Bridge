@@ -7,7 +7,6 @@ import { parseRoute, routePath } from '~/types';
 const service = vi.hoisted(() => ({
   listApplications: vi.fn(),
   createApplication: vi.fn(),
-  loadCurrentUser: vi.fn(),
   listCalendars: vi.fn(),
   listCredentials: vi.fn(),
 }));
@@ -17,7 +16,6 @@ vi.mock('~/services/applicationService', () => ({
   createApplication: service.createApplication,
 }));
 
-vi.mock('~/services/userService', () => ({ loadCurrentUser: service.loadCurrentUser }));
 vi.mock('~/services/calendarService', () => ({ listCalendars: service.listCalendars }));
 vi.mock('~/services/credentialService', () => ({
   listCredentials: service.listCredentials,

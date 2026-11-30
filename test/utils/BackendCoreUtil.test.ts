@@ -1,18 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BadRequestError, DatabaseError } from '@rexezuge/errors';
 import { ConfigurationManager } from '@caldav-bridge/backend-runtime/config';
-import { errorResponse, jsonResponse, textResponse } from '@caldav-bridge/backend-runtime/http';
-import { RetryAfterError } from '@caldav-bridge/shared';
 import { decryptSecret, encryptSecret } from '@rexezuge/d1';
-import {
-  CryptoUtil,
-  generateCodeVerifier,
-  generateState,
-  getCodeChallenge,
-  getStateHash,
-  TimestampUtil,
-  UUIDUtil,
-} from '@rexezuge/shared';
+import { CryptoUtil, generateCodeVerifier, generateState, getCodeChallenge, getStateHash, TimestampUtil, UUIDUtil } from '@rexezuge/shared';
 import { BaseUrlUtil } from '@caldav-bridge/shared';
 
 describe('backend core utilities', () => {
@@ -48,52 +37,24 @@ describe('backend core utilities', () => {
     expect(ConfigurationManager.cleanup.getBatchSize({})).toBe(100);
   });
 
-  it('creates JSON, text, and error responses with expected status and headers', async () => {
-    const json = jsonResponse({ ok: true }, 201, { 'X-Test': 'yes' });
-    expect(json.status).toBe(201);
-    expect(json.headers.get('Content-Type')).toBe('application/json; charset=utf-8');
-    expect(json.headers.get('X-Test')).toBe('yes');
-    await expect(json.json()).resolves.toEqual({ ok: true });
-
-    const text = textResponse('plain', 202, { 'X-Test': 'yes' });
-    expect(text.status).toBe(202);
-    expect(text.headers.get('X-Test')).toBe('yes');
-    await expect(text.text()).resolves.toBe('plain');
-
-    const clientError = errorResponse(new BadRequestError('Slow down'));
-    expect(clientError.status).toBe(400);
-    await expect(clientError.json()).resolves.toEqual({ error: 'Slow down' });
-
-    const throttledResponse = errorResponse(new RetryAfterError('Slow down', 5));
-    expect(throttledResponse.status).toBe(503);
-    expect(throttledResponse.headers.get('Retry-After')).toBe('5');
-    // 5xx bodies are fixed regardless of the error's own message: a throttling
-    // hint from an upstream provider is not something to hand to a caller, and
-    // neither is any other internal detail.
-    await expect(throttledResponse.json()).resolves.toEqual({ error: 'The server encountered an internal error.' });
-  });
-
-  it('does not leak internal error detail in a 500 response body', async () => {
-    const response = errorResponse(
-      new DatabaseError('Failed to count applications: D1_ERROR: UNIQUE constraint failed: caldav_credentials.password_hash', false),
+  it('allows the local auth bypass only for an allow-listed ENVIRONMENT', () => {
+    expect(ConfigurationManager.auth.isBypassAllowed({})).toBe(false);
+    expect(ConfigurationManager.auth.isBypassAllowed({ ENVIRONMENT: 'production' })).toBe(false);
+    expect(ConfigurationManager.auth.isBypassAllowed({ ENVIRONMENT: 'staging' })).toBe(false);
+    expect(ConfigurationManager.auth.isBypassAllowed({ ENVIRONMENT: 'prodcution' })).toBe(false);
+    expect(ConfigurationManager.auth.isBypassAllowed({ ENVIRONMENT: ' Development ' })).toBe(true);
+    expect(ConfigurationManager.auth.isBypassAllowed({ ENVIRONMENT: 'test' })).toBe(true);
+    expect(ConfigurationManager.auth.getDevAuthEmail({ DEV_AUTH_EMAIL: '  ' })).toBeUndefined();
+    expect(ConfigurationManager.auth.getTeamDomain({ TEAM_DOMAIN: 'https://team.cloudflareaccess.com/' })).toBe(
+      'https://team.cloudflareaccess.com',
     );
-
-    expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toEqual({ error: 'The server encountered an internal error.' });
-  });
-
-  it('still returns the error message for a 4xx response', async () => {
-    const response = errorResponse(new BadRequestError('applicationId is required.'));
-
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: 'applicationId is required.' });
   });
 
   it('generates OAuth2 state values, hashes state, and computes RFC 7636 PKCE challenges', async () => {
     // The kit's `@rexezuge/shared` OAuth2 PKCE helpers, which the authorization
     // service uses directly — there is no repo-local copy of these.
-    expect(generateState()).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(generateCodeVerifier()).toMatch(/^[A-Za-z0-9_-]{86}$/);
+    expect(generateState()).toMatch(/^[\w-]{43}$/i);
+    expect(generateCodeVerifier()).toMatch(/^[\w-]{86}$/i);
     await expect(getStateHash('state-value')).resolves.toMatch(/^[0-9a-f]{64}$/);
     await expect(getCodeChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk')).resolves.toBe(
       'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
@@ -106,22 +67,24 @@ describe('backend core utilities', () => {
 
     expect(CryptoUtil.base64UrlEncode('bytes-value')).toBe('Ynl0ZXMtdmFsdWU');
     expect(CryptoUtil.toBase64Url(new Uint8Array([251, 255, 238]))).toBe('-__u');
-    expect(CryptoUtil.randomBase64Url(16)).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(CryptoUtil.randomBase64Url(16)).toMatch(/^[\w-]{22}$/i);
     await expect(CryptoUtil.sha256Hex('abc')).resolves.toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
-    expect(TimestampUtil.getCurrentUnixTimestampInSeconds()).toBe(1779366896);
+    expect(TimestampUtil.getCurrentUnixTimestampInSeconds()).toBe(1_779_366_896);
     expect(TimestampUtil.addMinutes(100, 2)).toBe(220);
-    expect(TimestampUtil.addDays(100, 2)).toBe(172900);
+    expect(TimestampUtil.addDays(100, 2)).toBe(172_900);
     expect(UUIDUtil.getRandomUUID()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   });
 
   it('encrypts and decrypts API secrets with AES-GCM', async () => {
     // The kit's aes-gcm contract: base64 of exactly 32 bytes.
-  const MASTER_KEY = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=';
-  const encrypted = await encryptSecret('client-secret', MASTER_KEY);
+    const MASTER_KEY = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=';
+    const encrypted = await encryptSecret('client-secret', MASTER_KEY);
 
-    expect(encrypted.ciphertext).toMatch(/^[A-Za-z0-9+/]+={0,2}$/);
-    expect(encrypted.iv).toMatch(/^[A-Za-z0-9+/]+={0,2}$/);
+    expect(encrypted.ciphertext).toMatch(/^[A-Z0-9+/]+={0,2}$/i);
+    expect(encrypted.iv).toMatch(/^[A-Z0-9+/]+={0,2}$/i);
     await expect(decryptSecret({ ciphertext: encrypted.ciphertext, iv: encrypted.iv }, MASTER_KEY)).resolves.toBe('client-secret');
-    await expect(decryptSecret({ ciphertext: encrypted.ciphertext, iv: encrypted.iv }, 'AAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=')).rejects.toThrow();
+    await expect(
+      decryptSecret({ ciphertext: encrypted.ciphertext, iv: encrypted.iv }, 'AAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8='),
+    ).rejects.toThrow();
   });
 });

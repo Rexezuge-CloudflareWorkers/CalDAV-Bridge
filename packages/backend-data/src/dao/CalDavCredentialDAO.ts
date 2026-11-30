@@ -1,6 +1,6 @@
 import type { CalDavCredentialInternal, CalDavCredentialMetadata } from '@caldav-bridge/shared/model';
 import { TimestampUtil, UUIDUtil } from '@rexezuge/shared';
-import type { D1Queryable } from '../utils';
+import type { D1Queryable } from '@rexezuge/d1';
 
 class CalDavCredentialDAO {
   constructor(private readonly database: D1Queryable) {}

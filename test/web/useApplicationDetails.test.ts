@@ -1,8 +1,7 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNotice } from '@rexezuge/web';
 import { useApplicationDetails } from '~/hooks/useApplicationDetails';
-import { useCurrentUser } from '~/hooks/useCurrentUser';
 import { getInitialNotice } from '~/SpaApp';
 import type { ConnectedApplication } from '~/types';
 
@@ -11,7 +10,6 @@ const service = vi.hoisted(() => ({
   createCredential: vi.fn(),
   deleteCredential: vi.fn(),
   listCalendars: vi.fn(),
-  loadCurrentUser: vi.fn(),
 }));
 
 vi.mock('~/services/credentialService', () => ({
@@ -20,17 +18,22 @@ vi.mock('~/services/credentialService', () => ({
   deleteCredential: service.deleteCredential,
 }));
 vi.mock('~/services/calendarService', () => ({ listCalendars: service.listCalendars }));
-vi.mock('~/services/userService', () => ({ loadCurrentUser: service.loadCurrentUser }));
 
 const application: ConnectedApplication = {
   applicationId: 'app-1',
+  userId: 'user-1',
   displayName: 'Primary',
   providerId: 'google-calendar',
+  connectionMethod: 'oauth2',
   status: 'connected',
+  createdAt: 100,
+  updatedAt: 100,
 };
 
 const credential = {
   credentialId: 'cred-1',
+  applicationId: 'app-1',
+  createdAt: 100,
   name: 'Laptop',
   username: 'otter1234',
   passwordPrefix: 'cb_',
@@ -192,46 +195,6 @@ describe('useApplicationDetails', () => {
   });
 });
 
-describe('useCurrentUser', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('reports an authorized user', async () => {
-    const user = { userId: 'user-1', email: 'owner@example.com', limits: {} };
-    service.loadCurrentUser.mockResolvedValue(user);
-
-    const { result } = renderHook(() => useCurrentUser());
-
-    await waitFor(() => expect(result.current.authorized).toBe(true));
-    expect(result.current.user).toEqual(user);
-  });
-
-  /**
-   * An authorization failure and an absent user are the same state to the UI --
-   * it renders the unauthorized screen either way -- and the distinction is only
-   * worth keeping for the message.
-   */
-  it('reports unauthorized rather than throwing when the user cannot be loaded', async () => {
-    service.loadCurrentUser.mockRejectedValue(new Error('401'));
-
-    const { result } = renderHook(() => useCurrentUser());
-
-    await waitFor(() => expect(result.current.authorized).toBe(false));
-    expect(result.current.user).toBeNull();
-  });
-
-  it('starts in an undetermined state so the UI does not flash the unauthorized screen', async () => {
-    service.loadCurrentUser.mockReturnValue(new Promise(() => undefined));
-
-    const { result } = renderHook(() => useCurrentUser());
-
-    // `null` renders a spinner; `false` would render "unauthorized" during the
-    // very first frame of a page that was about to work.
-    expect(result.current.authorized).toBeNull();
-  });
-});
-
 describe('useNotice', () => {
   it('shows a notice and clears it after the timeout', async () => {
     vi.useFakeTimers();
@@ -257,7 +220,7 @@ describe('useNotice', () => {
 
       act(() => result.current.showNotice('success', 'First.'));
       act(() => {
-        vi.advanceTimersByTime(9_000);
+        vi.advanceTimersByTime(9000);
       });
       act(() => result.current.showNotice('error', 'Second.'));
 
@@ -265,7 +228,7 @@ describe('useNotice', () => {
       // would clear the second notice early.
       expect(result.current.notice).toEqual({ kind: 'error', message: 'Second.' });
       act(() => {
-        vi.advanceTimersByTime(1_000);
+        vi.advanceTimersByTime(1000);
       });
       expect(result.current.notice).toEqual({ kind: 'error', message: 'Second.' });
     } finally {

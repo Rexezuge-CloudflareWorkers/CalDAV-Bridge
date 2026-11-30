@@ -19,24 +19,38 @@
  * client can no longer inject markup into a `207 Multi-Status` document.
  */
 
-/** XML names start with a letter or underscore; subsequent characters may also be digits, `.` or `-`. */
-const NAME_START_CHARACTER = /[A-Za-z_]/;
-const NAME_CHARACTER = /[A-Za-z0-9_.-]/;
-/** A name must be followed by whitespace, the end of the tag, or a self-closing slash. */
+/**
+XML names start with a letter or underscore; subsequent characters may also be digits, `.` or `-`.
+*/
+const NAME_START_CHARACTER = /[A-Z_]/i;
+const NAME_CHARACTER = /[\w.-]/i;
+/**
+A name must be followed by whitespace, the end of the tag, or a self-closing slash.
+*/
 const TAG_DELIMITER = /[\s/>]/;
 
 interface DavXmlTag {
-  /** The name with any namespace prefix removed, e.g. `calendar-data` for `C:calendar-data`. */
+  /**
+  The name with any namespace prefix removed, e.g. `calendar-data` for `C:calendar-data`.
+  */
   localName: string;
   closing: boolean;
   selfClosing: boolean;
-  /** The raw attribute text, empty when the tag carries none. */
+  /**
+  The raw attribute text, empty when the tag carries none.
+  */
   attributes: string;
-  /** Index of the first character inside the element, or of its closing tag. */
+  /**
+  Index of the first character inside the element, or of its closing tag.
+  */
   contentStart: number;
-  /** Index just past the element's content, or of the end of input when unclosed. */
+  /**
+  Index just past the element's content, or of the end of input when unclosed.
+  */
   contentEnd: number;
-  /** Index of the innermost enclosing element, or -1 at the top level. */
+  /**
+  Index of the innermost enclosing element, or -1 at the top level.
+  */
   parent: number;
 }
 
@@ -61,7 +75,7 @@ function parseDavXml(xml: string): DavXmlDocument {
 
   while (index < xml.length) {
     const start = xml.indexOf('<', index);
-    if (start < 0) break;
+    if (start === -1) break;
     index = start;
 
     // Processing instructions, comments, CDATA sections and doctypes carry no
@@ -107,7 +121,7 @@ function parseDavXml(xml: string): DavXmlDocument {
     const delimiter = xml[nameEnd];
     if (delimiter !== undefined && !TAG_DELIMITER.test(delimiter)) {
       const nextDelimiter = xml.indexOf('>', nameEnd);
-      if (nextDelimiter < 0) break;
+      if (nextDelimiter === -1) break;
       index = nextDelimiter + 1;
       continue;
     }
@@ -137,7 +151,7 @@ function parseDavXml(xml: string): DavXmlDocument {
         tag.parent = openIndex;
       }
     } else {
-      tag.parent = openTags.length ? openTags[openTags.length - 1] : -1;
+      tag.parent = openTags.at(-1) ?? -1;
       if (!selfClosing) openTags.push(tags.length);
     }
     tags.push(tag);
@@ -148,14 +162,18 @@ function parseDavXml(xml: string): DavXmlDocument {
   return { tags, source: xml };
 }
 
-/** The name of the first element in `xml`, or `''` when there is none. */
+/**
+The name of the first element in `xml`, or `''` when there is none.
+*/
 function firstElementName(xml: string): string {
   const document = parseDavXml(xml);
   for (const tag of document.tags) if (!tag.closing) return tag.localName;
   return '';
 }
 
-/** The text inside the first non-closing `name` element, or `undefined`. */
+/**
+The text inside the first non-closing `name` element, or `undefined`.
+*/
 function firstElementText(xml: string, name: string, unescape: (value: string) => string): string | undefined {
   const document = parseDavXml(xml);
   for (const tag of document.tags) {
@@ -165,7 +183,9 @@ function firstElementText(xml: string, name: string, unescape: (value: string) =
   return undefined;
 }
 
-/** The text inside every non-closing `name` element, in document order. */
+/**
+The text inside every non-closing `name` element, in document order.
+*/
 function allElementTexts(xml: string, name: string, unescape: (value: string) => string): string[] {
   const document = parseDavXml(xml);
   const values: string[] = [];
@@ -197,14 +217,15 @@ function directChildNames(xml: string, container: string): string[] {
 
   const names: string[] = [];
   for (const tag of document.tags) {
-    if (tag.closing || tag.parent !== containerIndex) continue;
-    if (names.includes(tag.localName)) continue;
+    if (tag.closing || tag.parent !== containerIndex || names.includes(tag.localName)) continue;
     names.push(tag.localName);
   }
   return names;
 }
 
-/** The raw attribute text of the first non-closing `name` element. */
+/**
+The raw attribute text of the first non-closing `name` element.
+*/
 function firstElementAttributes(xml: string, name: string): string | undefined {
   const document = parseDavXml(xml);
   for (const tag of document.tags) {
@@ -214,17 +235,19 @@ function firstElementAttributes(xml: string, name: string): string | undefined {
   return undefined;
 }
 
-/** The value of `name="..."` within a raw attribute string. */
+/**
+The value of `name="..."` within a raw attribute string.
+*/
 function attributeValue(attributes: string, name: string): string | undefined {
-  const pattern = new RegExp(`${name}\\s*=\\s*["']([^"']*)["']`, 'i');
+  const pattern = new RegExp(String.raw`${name}\s*=\s*["']([^"']*)["']`, 'i');
   return pattern.exec(attributes)?.[1];
 }
 
 function readNameEnd(xml: string, start: number): number {
   let index = start;
-  if (index >= xml.length || !NAME_START_CHARACTER.test(xml[index] as string)) return start;
+  if (index >= xml.length || !NAME_START_CHARACTER.test(xml[index])) return start;
   index += 1;
-  while (index < xml.length && (NAME_CHARACTER.test(xml[index] as string) || xml[index] === ':')) index += 1;
+  while (index < xml.length && (NAME_CHARACTER.test(xml[index]) || xml[index] === ':')) index += 1;
   // A trailing `:` belongs to no name.
   if (xml[index - 1] === ':') index -= 1;
   return index;
@@ -252,12 +275,12 @@ function findTagEnd(xml: string, from: number): number {
 
 function skipPast(xml: string, from: number, terminator: string): number {
   const end = xml.indexOf(terminator, from);
-  return end < 0 ? xml.length : end + terminator.length;
+  return end === -1 ? xml.length : end + terminator.length;
 }
 
 function localName(name: string): string {
   const separator = name.indexOf(':');
-  return separator < 0 ? name : name.slice(separator + 1);
+  return separator === -1 ? name : name.slice(separator + 1);
 }
 
 export { allElementTexts, attributeValue, directChildNames, firstElementAttributes, firstElementName, firstElementText, parseDavXml };

@@ -1,9 +1,9 @@
 import { PROVIDER_GOOGLE_CALENDAR, PROVIDER_MICROSOFT_OUTLOOK_CALENDAR } from '@caldav-bridge/shared/constants';
-import type { OAuth2Credentials, ProviderId } from '@caldav-bridge/shared';
+import type { OAuth2Credentials } from '@caldav-bridge/shared';
 import { BadRequestError, InternalServerError } from '@rexezuge/errors';
 
 interface OAuth2AuthorizationInput {
-  providerId: ProviderId | string;
+  providerId: string;
   clientId: string;
   redirectUri: string;
   state: string;
@@ -11,7 +11,7 @@ interface OAuth2AuthorizationInput {
 }
 
 interface OAuth2TokenExchangeInput {
-  providerId: ProviderId | string;
+  providerId: string;
   credentials: OAuth2Credentials;
   redirectUri: string;
   code: string;
@@ -19,14 +19,14 @@ interface OAuth2TokenExchangeInput {
 }
 
 interface OAuth2RefreshInput {
-  providerId: ProviderId | string;
+  providerId: string;
   credentials: OAuth2Credentials;
 }
 
 interface OAuth2TokenResult {
   accessToken: string;
-  refreshToken?: string | undefined;
-  expiresIn?: number | undefined;
+  refreshToken?: string;
+  expiresIn?: number;
 }
 
 const ProviderConfig = {
@@ -59,7 +59,7 @@ class OAuth2ProviderUtil {
     } else if (input.providerId === PROVIDER_MICROSOFT_OUTLOOK_CALENDAR) {
       url.searchParams.set('response_mode', 'query');
     }
-    return url.toString();
+    return url.href;
   }
 
   public static async exchangeCode(input: OAuth2TokenExchangeInput): Promise<OAuth2TokenResult> {
@@ -109,7 +109,7 @@ class OAuth2ProviderUtil {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams(values),
     });
-    const data = (await response.json()) as OAuth2TokenResponse;
+    const data = await response.json<OAuth2TokenResponse>();
     if (!response.ok || !data.access_token) {
       const message = `OAuth2 token request failed: ${data.error_description || data.error || response.statusText}`;
       if (response.status >= 400 && response.status < 500) throw new BadRequestError(message);
@@ -126,10 +126,10 @@ class OAuth2ProviderUtil {
 
 interface OAuth2TokenResponse {
   access_token: string;
-  refresh_token?: string | undefined;
-  expires_in?: number | string | undefined;
-  error?: string | undefined;
-  error_description?: string | undefined;
+  refresh_token?: string;
+  expires_in?: number | string;
+  error?: string;
+  error_description?: string;
 }
 
 export { OAuth2ProviderUtil };

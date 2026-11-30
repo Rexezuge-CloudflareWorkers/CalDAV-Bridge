@@ -1,8 +1,18 @@
-import { CONNECTED_APPLICATION_STATUS_CONNECTED, CONNECTED_APPLICATION_STATUS_DRAFT, CONNECTED_APPLICATION_STATUS_ERROR, CONNECTION_METHOD_OAUTH2 } from '@caldav-bridge/shared/constants';
-import type { ConnectedApplication, ConnectedApplicationCredentials, ConnectedApplicationInternal, ConnectedApplicationMetadata, OAuth2Credentials } from '@caldav-bridge/shared/model';
+import {
+  CONNECTED_APPLICATION_STATUS_CONNECTED,
+  CONNECTED_APPLICATION_STATUS_DRAFT,
+  CONNECTED_APPLICATION_STATUS_ERROR,
+  CONNECTION_METHOD_OAUTH2,
+} from '@caldav-bridge/shared/constants';
+import type {
+  ConnectedApplication,
+  ConnectedApplicationCredentials,
+  ConnectedApplicationInternal,
+  ConnectedApplicationMetadata,
+  OAuth2Credentials,
+} from '@caldav-bridge/shared/model';
 import { TimestampUtil, UUIDUtil } from '@rexezuge/shared';
-import { decryptSecret, encryptSecret } from '@rexezuge/d1';
-import { EncryptedDAO } from './EncryptedDAO';
+import { EncryptedDAO } from '@rexezuge/d1';
 
 class ConnectedApplicationDAO extends EncryptedDAO {
   public async create(
@@ -13,7 +23,7 @@ class ConnectedApplicationDAO extends EncryptedDAO {
   ): Promise<ConnectedApplicationMetadata> {
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const applicationId = UUIDUtil.getRandomUUID();
-    const sealed = await encryptSecret(JSON.stringify(credentials), this.masterKey);
+    const sealed = await this.sealJson(credentials);
     // `user_email` stays the account's frozen anchor because
     // `connected_applications` carries `FOREIGN KEY (user_email) REFERENCES
     // users(email)`. Deriving it here rather than taking it as a parameter means
@@ -56,10 +66,7 @@ class ConnectedApplicationDAO extends EncryptedDAO {
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const existing = await this.getByIdForUser(applicationId, userId);
     if (!existing) return undefined;
-    const sealed = await encryptSecret(
-      JSON.stringify({ ...credentials, refreshToken: existing.credentials.refreshToken }),
-      this.masterKey,
-    );
+    const sealed = await this.sealJson({ ...credentials, refreshToken: existing.credentials.refreshToken });
     await this.database
       .prepare(
         `
@@ -116,7 +123,7 @@ class ConnectedApplicationDAO extends EncryptedDAO {
     const application = await this.getById(applicationId);
     if (!application) throw new Error('OAuth2 application was not found.');
     const credentials: OAuth2Credentials = { ...application.credentials, refreshToken };
-    const sealed = await encryptSecret(JSON.stringify(credentials), this.masterKey);
+    const sealed = await this.sealJson(credentials);
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
     await this.database
       .prepare(
@@ -133,7 +140,7 @@ class ConnectedApplicationDAO extends EncryptedDAO {
   public async updateOAuth2RefreshToken(applicationId: string, refreshToken: string): Promise<void> {
     const application = await this.getById(applicationId);
     if (!application) return;
-    const sealed = await encryptSecret(JSON.stringify({ ...application.credentials, refreshToken }), this.masterKey);
+    const sealed = await this.sealJson({ ...application.credentials, refreshToken });
     await this.database
       .prepare('UPDATE connected_applications SET encrypted_credentials = ?, credentials_iv = ? WHERE application_id = ?')
       .bind(sealed.ciphertext, sealed.iv, applicationId)
@@ -202,8 +209,11 @@ class ConnectedApplicationDAO extends EncryptedDAO {
   }
 
   private async toApplication(row: ConnectedApplicationInternal): Promise<ConnectedApplication> {
-    const decryptedCredentials = await decryptSecret({ ciphertext: row.encrypted_credentials, iv: row.credentials_iv }, this.masterKey);
-    return { ...this.toMetadata(row), credentials: JSON.parse(decryptedCredentials) as ConnectedApplicationCredentials };
+    const credentials = await this.openJson<ConnectedApplicationCredentials>({
+      ciphertext: row.encrypted_credentials,
+      iv: row.credentials_iv,
+    });
+    return { ...this.toMetadata(row), credentials };
   }
 
   private toMetadata(row: ConnectedApplicationInternal): ConnectedApplicationMetadata {

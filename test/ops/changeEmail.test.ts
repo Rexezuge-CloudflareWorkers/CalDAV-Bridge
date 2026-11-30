@@ -31,7 +31,9 @@ function insertAccount(database: DatabaseSync, anchor: string, id: string, curre
  * script's value is that it is runnable against a real D1 database, and these
  * tests are what prove the change it makes is correct.
  */
-/** Built fresh per invocation so the values interpolate the way the script's do. */
+/**
+Built fresh per invocation so the values interpolate the way the script's do.
+*/
 function changeEmailStatements(userId: string, target: string, now = 500): string[] {
   return [
     // 1. claim the new address for this account

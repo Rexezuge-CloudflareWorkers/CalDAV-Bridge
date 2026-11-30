@@ -30,7 +30,7 @@ class CalendarService {
     application: ConnectedApplication,
     accessToken: string,
     calendarId: string,
-    range?: { start?: string | undefined; end?: string | undefined },
+    range?: { start?: string; end?: string },
   ): Promise<CalendarEvent[]> {
     return CalendarProviderUtil.listEvents(application.providerId, accessToken, calendarId, range ?? {});
   }
@@ -109,8 +109,8 @@ class CalendarService {
     calendarId: string,
     events: CalendarEvent[],
   ): Promise<{
-    live: Array<{ href: string; event: CalendarEvent; syncVersion?: number | undefined }>;
-    deleted: Array<{ href: string; status: number; syncVersion?: number | undefined }>;
+    live: Array<{ href: string; event: CalendarEvent; syncVersion?: number }>;
+    deleted: Array<{ href: string; status: number; syncVersion?: number }>;
     syncVersion: number;
   }> {
     const snapshot = events.map((event) => ({
@@ -120,7 +120,7 @@ class CalendarService {
       etag: event.etag,
     }));
     const result = await mappingDAO.syncSnapshot(applicationId, calendarId, snapshot);
-    const eventByHref = new Map(snapshot.map((event, index) => [event.href, events[index] as CalendarEvent]));
+    const eventByHref = new Map(snapshot.map((event, index) => [event.href, events[index]]));
     return {
       live: result.live
         .map((mapping) => {
@@ -136,7 +136,7 @@ class CalendarService {
   public mappingsToReportResults(
     mappings: CalendarObjectMapping[],
     eventByProviderId: Map<string, CalendarEvent>,
-  ): Array<{ href: string; event?: CalendarEvent | undefined; status?: number | undefined; syncVersion?: number | undefined }> {
+  ): Array<{ href: string; event?: CalendarEvent; status?: number; syncVersion?: number }> {
     return mappings.map((mapping) => {
       if (mapping.deletedAt) return { href: mapping.href, status: 404, syncVersion: mapping.syncVersion };
       const event = eventByProviderId.get(mapping.providerEventId);

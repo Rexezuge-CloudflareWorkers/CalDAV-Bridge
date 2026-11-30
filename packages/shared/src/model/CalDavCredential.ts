@@ -7,7 +7,7 @@ interface CalDavCredentialMetadata {
   passwordLastFour: string;
   createdAt: number;
   expiresAt: number;
-  lastUsedAt?: number | null | undefined;
+  lastUsedAt?: number | null;
 }
 
 interface CalDavCredential extends CalDavCredentialMetadata {
@@ -24,7 +24,7 @@ interface CalDavCredentialInternal {
   password_last_four: string;
   created_at: number;
   expires_at: number;
-  last_used_at?: number | null | undefined;
+  last_used_at?: number | null;
 }
 
 export type { CalDavCredential, CalDavCredentialInternal, CalDavCredentialMetadata };

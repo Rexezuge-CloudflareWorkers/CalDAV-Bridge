@@ -12,7 +12,7 @@ describe('cn', () => {
   it('drops falsy values rather than emitting them', () => {
     // A conditional class is written as `condition && 'x'`; a falsy value left in
     // would reach the DOM as the literal text "false".
-    expect(cn('a', false && 'b', null, undefined, 'c')).toBe('a c');
+    expect(cn('a', false, null, undefined, 'c')).toBe('a c');
   });
 
   it('lets a later class win over an earlier conflicting one', () => {

@@ -6,22 +6,18 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./crypto": "./src/crypto/index.ts",
-    "./crypto/*": "./src/crypto/*.ts",
     "./dao": "./src/dao/index.ts",
-    "./dao/*": "./src/dao/*.ts",
-    "./utils": "./src/utils/index.ts",
-    "./utils/*": "./src/utils/*.ts"
+    "./dao/*": "./src/dao/*.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@caldav-bridge/shared": "workspace:*",
-    "@rexezuge/d1": "1.9.2",
-    "@rexezuge/errors": "1.9.1",
-    "@rexezuge/identity": "1.9.2",
-    "@rexezuge/shared": "1.9.1"
+    "@rexezuge/d1": "catalog:",
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/identity": "catalog:",
+    "@rexezuge/shared": "catalog:"
   },
   "devDependencies": {
     "@types/node": "26.6.x",

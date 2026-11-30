@@ -48,7 +48,7 @@ function mappingDAO(overrides: Record<string, unknown> = {}): Record<string, unk
 }
 
 function jsonResponse(value: unknown): Response {
-  return new Response(JSON.stringify(value), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  return Response.json(value, { status: 200, headers: { 'Content-Type': 'application/json' } });
 }
 
 describe('CalendarService', () => {

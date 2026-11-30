@@ -1,0 +1,46 @@
+{
+  "name": "@caldav-bridge/test",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "//": "A workspace project so `pnpm -r typecheck` reaches this directory and pnpm links the bare specifiers its files import (pnpm's layout is strict, so an unhooked test/ cannot resolve hono, react or the kit's testing package).",
+  "scripts": {
+    "//typecheck": "The 4 GB floor is a measurement: under the default heap tsc is killed by V8 while checking files that import most of the workspace, and it emits no `error TS` line when it dies.",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit"
+  },
+  "dependencies": {
+    "@caldav-bridge/background": "workspace:*",
+    "@caldav-bridge/backend-data": "workspace:*",
+    "@caldav-bridge/backend-runtime": "workspace:*",
+    "@caldav-bridge/backend-services": "workspace:*",
+    "@caldav-bridge/contracts": "workspace:*",
+    "@caldav-bridge/provider-clients": "workspace:*",
+    "@caldav-bridge/shared": "workspace:*",
+    "@rexezuge/contracts": "catalog:",
+    "@rexezuge/d1": "catalog:",
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/http": "catalog:",
+    "@rexezuge/identity": "catalog:",
+    "@rexezuge/runtime": "catalog:",
+    "@rexezuge/shared": "catalog:",
+    "@rexezuge/testing": "catalog:",
+    "@rexezuge/web": "catalog:",
+    "@testing-library/react": "^16.3.3",
+    "hono": "^4.13.14",
+    "i18next": "^27.2.9",
+    "lucide-react": "1.61.0",
+    "react": "^19.3.x",
+    "react-dom": "^19.3.x",
+    "react-i18next": "^18.0.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.x",
+    "@types/react": "^19.3.x",
+    "@types/react-dom": "^19.3.x",
+    "happy-dom": "^21.0.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.x",
+    "vitest": "^4.1.11"
+  }
+}

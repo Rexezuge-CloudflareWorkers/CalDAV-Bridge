@@ -8,7 +8,7 @@ export function CalendarsSection({ calendars }: { calendars: ProviderCalendar[] 
         <CardTitle>Calendars</CardTitle>
         <span className="text-sm text-[var(--color-text-muted)]">{calendars.length}</span>
       </CardHeader>
-      {calendars.length ? (
+      {calendars.length > 0 ? (
         <div className="grid gap-2 max-h-[17rem] overflow-auto pr-0.5">
           {calendars.map((calendar) => (
             <div

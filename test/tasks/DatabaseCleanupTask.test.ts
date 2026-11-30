@@ -75,11 +75,11 @@ describe('DatabaseCleanupTask', () => {
 
     const counts = await new DatabaseCleanupTask().cleanup(env);
 
-    expect(daoSpies.deleteDraftsUpdatedBefore).toHaveBeenCalledWith(1_000_000 - 5 * 86400, 25);
-    expect(daoSpies.deleteTerminalBefore).toHaveBeenCalledWith(1_000_000 - 2 * 86400, 25);
-    expect(daoSpies.deleteExpiredBefore).toHaveBeenCalledWith(1_000_000 - 3 * 86400, 25);
-    expect(daoSpies.deleteDeletedBefore).toHaveBeenCalledWith(1_000_000 - 4 * 86400, 25);
-    expect(daoSpies.deleteInactiveEmptyBefore).toHaveBeenCalledWith(1_000_000 - 6 * 86400, 25);
+    expect(daoSpies.deleteDraftsUpdatedBefore).toHaveBeenCalledWith(1_000_000 - 5 * 86_400, 25);
+    expect(daoSpies.deleteTerminalBefore).toHaveBeenCalledWith(1_000_000 - 2 * 86_400, 25);
+    expect(daoSpies.deleteExpiredBefore).toHaveBeenCalledWith(1_000_000 - 3 * 86_400, 25);
+    expect(daoSpies.deleteDeletedBefore).toHaveBeenCalledWith(1_000_000 - 4 * 86_400, 25);
+    expect(daoSpies.deleteInactiveEmptyBefore).toHaveBeenCalledWith(1_000_000 - 6 * 86_400, 25);
     expect(daoSpies.deleteOrphanedApplications).toHaveBeenCalledWith(25);
     expect(daoSpies.deleteOrphanedSessions).toHaveBeenCalledWith(25);
     expect(daoSpies.deleteOrphanedCredentials).toHaveBeenCalledWith(25);
@@ -100,21 +100,20 @@ describe('DatabaseCleanupTask', () => {
   });
 
   it('runs through the kit handle and records the deleted total', async () => {
-    const consoleLog = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const consoleLog = vi.spyOn(console, 'info').mockImplementation(() => {});
     const env = {
       DB: fakeDatabase(vi.fn().mockResolvedValue({ meta: { changes: 10 } })),
       AES_ENCRYPTION_KEY_SECRET: { get: vi.fn().mockResolvedValue('master-key') },
     } as unknown as Env;
 
-    await new DatabaseCleanupTask().handle(
-      { cron: '0 3 * * *', scheduledTime: 1_000_000, noRetry: () => undefined },
-      env,
-      { waitUntil: () => undefined, passThroughOnException: () => undefined },
-    );
+    await new DatabaseCleanupTask().handle({ cron: '0 3 * * *', scheduledTime: 1_000_000, noRetry: () => {} }, env, {
+      waitUntil: () => {},
+      passThroughOnException: () => {},
+    });
 
     // The task records no run rows (`getTaskType()` is null), so the logged
     // summary is the operator's only account of what the run deleted.
-    expect(consoleLog).toHaveBeenCalledWith('Database cleanup completed.', { totalDeleted: 55 });
+    expect(consoleLog).toHaveBeenCalledWith(expect.stringContaining('[cleanup]'), 'Database cleanup completed.', { totalDeleted: 55 });
     consoleLog.mockRestore();
   });
 });

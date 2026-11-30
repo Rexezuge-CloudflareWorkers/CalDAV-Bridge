@@ -1,1 +1,1 @@
-export { MiddlewareHandlers } from './MiddlewareHandlers';
+export { userAuthentication } from './authentication';

@@ -1,7 +1,5 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
     "module": "ES2022",
     "moduleResolution": "Bundler",
     "resolveJsonModule": true,
@@ -16,8 +14,6 @@
     "paths": {
       "@caldav-bridge/backend-runtime": ["./src"],
       "@caldav-bridge/backend-runtime/*": ["./src/*"],
-      "@caldav-bridge/backend-errors": ["../backend-errors/src"],
-      "@caldav-bridge/backend-errors/*": ["../backend-errors/src/*"],
       "@caldav-bridge/shared": ["../shared/src"],
       "@caldav-bridge/shared/*": ["../shared/src/*"]
     }

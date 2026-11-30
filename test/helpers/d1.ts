@@ -8,7 +8,9 @@ import type { D1Queryable as ProductionD1Queryable } from '@rexezuge/d1';
  */
 type D1Queryable = ProductionD1Queryable;
 
-/** The slice of the D1 prepared-statement surface the DAOs rely on. */
+/**
+The slice of the D1 prepared-statement surface the DAOs rely on.
+*/
 interface D1LikeStatement {
   bind(...bindings: unknown[]): D1LikeStatement;
   run(): Promise<{ meta: { changes: number } }>;
@@ -16,7 +18,9 @@ interface D1LikeStatement {
   all<T>(): Promise<{ results: T[] }>;
 }
 
-/** `prepare` plus `batch`, matching the `D1Queryable` the production DAOs accept. */
+/**
+`prepare` plus `batch`, matching the `D1Queryable` the production DAOs accept.
+*/
 interface D1QueryableLike {
   prepare(sql: string): D1LikeStatement;
   batch(statements: Array<{ run: () => Promise<unknown> }>): Promise<unknown[]>;
@@ -38,7 +42,22 @@ function asD1Queryable(database: DatabaseSync): never {
   return buildQueryable(database, () => 0) as never;
 }
 
-/** Shared adapter body, parameterised by a hook invoked once per executed statement. */
+/**
+ * A D1 *binding* over `node:sqlite`: the queryable plus `withSession`, which the kit's bookmark middleware requires of
+ * `env.DB` (a binding without it is a configuration error, answered 500). The session shares the same database and
+ * reports a fixed bookmark.
+ */
+function asD1Binding(database: DatabaseSync): never {
+  const queryable = buildQueryable(database, () => 0);
+  return {
+    ...queryable,
+    withSession: () => ({ ...queryable, getBookmark: () => 'bookmark-1' }),
+  } as never;
+}
+
+/**
+Shared adapter body, parameterised by a hook invoked once per executed statement.
+*/
 function buildQueryable(database: DatabaseSync, onExecute: (options?: { inBatch?: boolean }) => void): D1QueryableLike {
   const changes = (): number => (database.prepare('SELECT changes() AS changes').get() as { changes: number } | undefined)?.changes ?? 0;
   let batchDepth = 0;
@@ -120,6 +139,6 @@ function countingD1Queryable(database: DatabaseSync): CountingQueryable {
   return { database: counting as unknown as D1Queryable, subrequests: () => count };
 }
 
-export { asD1Queryable, countingD1Queryable };
+export { asD1Binding, asD1Queryable, countingD1Queryable };
 export type { CountingQueryable };
 export type { D1Queryable };

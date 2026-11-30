@@ -10,7 +10,7 @@ local/
 # Generated src directory
 src/generated-src
 src/generated-src/*
-src/generated/
+apps/api/src/generated/
 
 # Logs
 

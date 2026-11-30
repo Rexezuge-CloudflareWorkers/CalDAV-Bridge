@@ -6,24 +6,32 @@
  * and named rather than selected by a boolean at each call site.
  */
 
-/** The current representation of an event, as an ETag. */
-function eventEtag(event: { etag?: string | undefined; updated?: string | undefined; uid: string }): string {
+/**
+The current representation of an event, as an ETag.
+*/
+function eventEtag(event: { etag?: string; updated?: string; uid: string }): string {
   return quoteEtag(event.etag || event.updated || event.uid);
 }
 
-/** Quote a value as an entity tag, leaving an already-quoted one alone. */
+/**
+Quote a value as an entity tag, leaving an already-quoted one alone.
+*/
 function quoteEtag(value: string): string {
   const trimmed = value.trim();
   if (/^(?:W\/)?".*"$/.test(trimmed)) return trimmed;
-  return `"${trimmed.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+  return `"${trimmed.replaceAll('\\', '\\\\').replaceAll('"', String.raw`\"`)}"`;
 }
 
-/** ETag identity for strong comparison: the `W/` prefix is significant. */
+/**
+ETag identity for strong comparison: the `W/` prefix is significant.
+*/
 function strongEtag(value: string): string {
   return quoteEtag(value.trim());
 }
 
-/** ETag identity for weak comparison: `W/` is not significant. */
+/**
+ETag identity for weak comparison: `W/` is not significant.
+*/
 function weakEtag(value: string): string {
   return quoteEtag(value.replace(/^W\//, '').trim());
 }
@@ -92,7 +100,7 @@ function parseEtagList(condition: string): string[] {
  * where byte-identity is not required -- which is not the case for a
  * precondition guarding a write.
  */
-function ifMatchMatches(condition: string | null, currentEtag?: string | undefined): boolean {
+function ifMatchMatches(condition: string | null, currentEtag?: string): boolean {
   return matches(condition, currentEtag, strongEtag);
 }
 
@@ -103,7 +111,7 @@ function ifMatchMatches(condition: string | null, currentEtag?: string | undefin
  * a failure -- a client sending no precondition is asking for an unconditional
  * write.
  */
-function ifNoneMatchMatches(condition: string | null, currentEtag?: string | undefined): boolean {
+function ifNoneMatchMatches(condition: string | null, currentEtag?: string): boolean {
   return matches(condition, currentEtag, weakEtag);
 }
 

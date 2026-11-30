@@ -31,7 +31,7 @@ async function fetchProviderJson<T>(url: string, accessToken: string, init: Requ
     const data = text
       ? (parseProviderJson<T & { error?: { message?: string } }>(text) ?? ({} as T & { error?: { message?: string } }))
       : ({} as T & { error?: { message?: string } });
-    if (response.ok) return data as T;
+    if (response.ok) return data;
 
     if (response.status === 429 && attempt < MAX_THROTTLE_RETRY_ATTEMPTS) {
       const retryDelay = retryDelayMilliseconds(response.headers.get('Retry-After'), attempt);
@@ -57,9 +57,7 @@ function providerError(response: Response, text: string, data: { error?: { messa
     // the repo's own RetryAfterError (`@caldav-bridge/shared`) — one named
     // carrier instead of a header bag on the base class.
     const retryAfter = response.headers.get('Retry-After');
-    return retryAfter
-      ? new RetryAfterError(message, Number.parseInt(retryAfter, 10))
-      : new ServiceUnavailableError(message);
+    return retryAfter ? new RetryAfterError(message, Number.parseInt(retryAfter, 10)) : new ServiceUnavailableError(message);
   }
   if (response.status >= 400 && response.status < 500) return new BadRequestError(message);
   return new InternalServerError(message);
@@ -98,7 +96,7 @@ function retryDelayMilliseconds(retryAfter: string | null, attempt: number): num
   const seconds = Number(retryAfter);
   if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
   const retryAt = new Date(retryAfter).getTime();
-  return Number.isNaN(retryAt) ? Number.POSITIVE_INFINITY : Math.max(0, retryAt - Date.now());
+  return Number.isNaN(retryAt) ? Infinity : Math.max(0, retryAt - Date.now());
 }
 
 function delay(milliseconds: number): Promise<void> {

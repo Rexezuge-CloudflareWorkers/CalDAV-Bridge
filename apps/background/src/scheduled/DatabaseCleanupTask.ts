@@ -1,7 +1,13 @@
 import { TimestampUtil } from '@rexezuge/shared';
-import { AbstractScheduledTask } from '@rexezuge/runtime';
+import { AbstractScheduledTask, createLogger } from '@rexezuge/runtime';
 import type { ScheduledTaskEnv, TaskRunSummary } from '@rexezuge/runtime';
-import { CalDavCredentialDAO, CalendarObjectMappingDAO, ConnectedApplicationDAO, OAuth2AuthorizationSessionDAO, UserDAO } from '@caldav-bridge/backend-data/dao';
+import {
+  CalDavCredentialDAO,
+  CalendarObjectMappingDAO,
+  ConnectedApplicationDAO,
+  OAuth2AuthorizationSessionDAO,
+  UserDAO,
+} from '@caldav-bridge/backend-data/dao';
 import type { D1Queryable } from '@rexezuge/d1';
 import { ConfigurationManager } from '@caldav-bridge/backend-runtime/config';
 
@@ -26,7 +32,7 @@ class DatabaseCleanupTask extends AbstractScheduledTask<DatabaseCleanupTaskEnv> 
   ): Promise<TaskRunSummary> {
     const counts = await this.cleanup(env);
     const totalDeleted = Object.values(counts).reduce((total, count) => total + count, 0);
-    console.log('Database cleanup completed.', { totalDeleted });
+    createLogger('cleanup', 'Rexezuge-CloudflareWorkers/CalDAV-Bridge', env).info('Database cleanup completed.', { totalDeleted });
     return { itemsProcessed: totalDeleted, itemsFailed: 0 };
   }
 
@@ -71,7 +77,7 @@ class DatabaseCleanupTask extends AbstractScheduledTask<DatabaseCleanupTaskEnv> 
   }
 
   private cutoff(now: number, retentionDays: number): number {
-    return now - retentionDays * 86400;
+    return now - retentionDays * 86_400;
   }
 
   private async deleteOrphanedOAuth2AccessTokenRefreshStatus(database: D1Queryable, limit: number): Promise<number> {
@@ -96,12 +102,12 @@ class DatabaseCleanupTask extends AbstractScheduledTask<DatabaseCleanupTaskEnv> 
 interface DatabaseCleanupTaskEnv extends ScheduledTaskEnv {
   DB: D1Queryable;
   AES_ENCRYPTION_KEY_SECRET: SecretsStoreSecret;
-  DB_CLEANUP_BATCH_SIZE?: string | undefined;
-  DB_CLEANUP_OAUTH2_SESSION_RETENTION_DAYS?: string | undefined;
-  DB_CLEANUP_CALDAV_CREDENTIAL_RETENTION_DAYS?: string | undefined;
-  DB_CLEANUP_CALENDAR_TOMBSTONE_RETENTION_DAYS?: string | undefined;
-  DB_CLEANUP_DRAFT_APPLICATION_RETENTION_DAYS?: string | undefined;
-  DB_CLEANUP_EMPTY_USER_RETENTION_DAYS?: string | undefined;
+  DB_CLEANUP_BATCH_SIZE?: string;
+  DB_CLEANUP_OAUTH2_SESSION_RETENTION_DAYS?: string;
+  DB_CLEANUP_CALDAV_CREDENTIAL_RETENTION_DAYS?: string;
+  DB_CLEANUP_CALENDAR_TOMBSTONE_RETENTION_DAYS?: string;
+  DB_CLEANUP_DRAFT_APPLICATION_RETENTION_DAYS?: string;
+  DB_CLEANUP_EMPTY_USER_RETENTION_DAYS?: string;
 }
 
 export { DatabaseCleanupTask };

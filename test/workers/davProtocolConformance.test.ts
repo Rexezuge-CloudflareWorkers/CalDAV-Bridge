@@ -95,7 +95,7 @@ describe('DAV protocol conformance', () => {
     it('treats an empty token as the start of a sync', async () => {
       provider.setEvents([event('provider-1')]);
 
-      const response = await dav(env, 'REPORT', COLLECTION, { body: syncCollection(undefined) });
+      const response = await dav(env, 'REPORT', COLLECTION, { body: syncCollection() });
 
       expect(response.status).toBe(207);
       expect(await response.text()).toContain('provider-1.ics');
@@ -128,7 +128,7 @@ describe('DAV protocol conformance', () => {
   describe('conditional writes', () => {
     it('rejects a PUT whose If-Match does not match, using strong comparison', async () => {
       provider.setEvents([event('provider-1')]);
-      await dav(env, 'REPORT', COLLECTION, { body: syncCollection(undefined) });
+      await dav(env, 'REPORT', COLLECTION, { body: syncCollection() });
 
       const response = await dav(env, 'PUT', `${COLLECTION}provider-1.ics`, {
         body: validIcs(),
@@ -184,7 +184,7 @@ describe('DAV protocol conformance', () => {
 
     it('deletes an object it holds a mapping for', async () => {
       provider.setEvents([event('provider-1')]);
-      await dav(env, 'REPORT', COLLECTION, { body: syncCollection(undefined) });
+      await dav(env, 'REPORT', COLLECTION, { body: syncCollection() });
 
       const response = await dav(env, 'DELETE', `${COLLECTION}provider-1.ics`);
 
@@ -310,7 +310,9 @@ describe('DAV protocol conformance', () => {
   });
 });
 
-/** A DAV request with fully caller-controlled headers, for the auth cases. */
+/**
+A DAV request with fully caller-controlled headers, for the auth cases.
+*/
 function rawDavRequest(
   env: Env,
   method: string,
@@ -330,7 +332,7 @@ async function dav(
   path: string,
   options: { body?: string; depth?: string; headers?: Record<string, string> } = {},
 ): Promise<Response> {
-  const headers = new Headers({ Authorization: `Basic ${btoa(`${USERNAME}:${PASSWORD}`)}`, ...(options.headers ?? {}) });
+  const headers = new Headers({ Authorization: `Basic ${btoa(`${USERNAME}:${PASSWORD}`)}`, ...options.headers });
   if (options.depth) headers.set('Depth', options.depth);
   // A `PUT` with no explicit type is a calendar object; the media-type check
   // exists to reject a body that says it is something else.
@@ -349,7 +351,9 @@ async function dav(
  * is the conventional "I have no state" marker, which parses to an absent token
  * and so begins a sync.
  */
-/** A `PROPFIND` asking for every property, which is what a client populating a view sends. */
+/**
+A `PROPFIND` asking for every property, which is what a client populating a view sends.
+*/
 function allPropBody(): string {
   return '<D:propfind xmlns:D="DAV:"><D:allprop/></D:propfind>';
 }
@@ -382,7 +386,9 @@ function event(id: string): StubEvent {
   return { id, uid: `${id}@example.com`, etag: `etag-${id}` };
 }
 
-/** A provider double that records writes, so "nothing reached the calendar" is assertable. */
+/**
+A provider double that records writes, so "nothing reached the calendar" is assertable.
+*/
 function providerStub(): { fetch: typeof fetch; setEvents: (events: StubEvent[]) => void; writeCount: () => number } {
   let events: StubEvent[] = [];
   let writes = 0;
@@ -398,7 +404,7 @@ function providerStub(): { fetch: typeof fetch; setEvents: (events: StubEvent[])
       return json({ items: events.map(googleEvent) });
     }
     if (url.pathname.includes('/events/')) {
-      const id = decodeURIComponent(url.pathname.split('/events/')[1] as string);
+      const id = decodeURIComponent(url.pathname.split('/events/', 2)[1] as string);
       const found = events.find((entry) => entry.id === id);
       if (!found) return new Response('{}', { status: 404 });
       return json(googleEvent(found));
@@ -427,7 +433,7 @@ function googleEvent(entry: StubEvent): Record<string, unknown> {
 }
 
 function json(value: unknown): Response {
-  return new Response(JSON.stringify(value), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  return Response.json(value, { status: 200, headers: { 'Content-Type': 'application/json' } });
 }
 
 async function seedAccount(database: DatabaseSync): Promise<void> {
@@ -463,6 +469,6 @@ function workerEnv(database: DatabaseSync): Env {
   return {
     DB: asD1Queryable(database),
     AES_ENCRYPTION_KEY_SECRET: { get: async () => MASTER_KEY },
-    OAUTH2_TOKEN_CACHE: { get: async () => 'cached-access-token', put: async () => undefined } as unknown as KVNamespace,
+    OAUTH2_TOKEN_CACHE: { get: async () => 'cached-access-token', put: async () => {} } as unknown as KVNamespace,
   } as unknown as Env;
 }

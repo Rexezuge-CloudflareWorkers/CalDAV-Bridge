@@ -33,7 +33,9 @@ function openLegacyDatabase(): DatabaseSync {
   return database;
 }
 
-/** One row in every table reachable from `users`. */
+/**
+One row in every table reachable from `users`.
+*/
 function seedLegacyGraph(database: DatabaseSync): void {
   database.exec(`
     INSERT INTO users (email, created_at, updated_at) VALUES ('${ALICE}', 100, 200), ('${BOB}', 101, 201);
@@ -151,7 +153,9 @@ describe('user identity migration', () => {
   });
 
   it("converges the users table on the kit's identity vocabulary", () => {
-    const columns = (database.prepare('PRAGMA table_info(users)').all() as Array<Record<string, unknown>>).map((row) => String(row['name']));
+    const columns = (database.prepare('PRAGMA table_info(users)').all() as Array<Record<string, unknown>>).map((row) =>
+      String(row['name']),
+    );
     expect(columns).toContain('id');
     expect(columns).toContain('username');
     expect(columns).not.toContain('user_id');
@@ -255,7 +259,9 @@ describe('user identity migration guards', () => {
   });
 });
 
-/** The guarded half of `0004`, mirrored from the migration. */
+/**
+The guarded half of `0004`, mirrored from the migration.
+*/
 const IDEMPOTENT_BACKFILL = `
   UPDATE users
   SET user_id = lower(

@@ -50,7 +50,7 @@ function application(): Record<string, unknown> {
 }
 
 function tokenResponse(body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  return Response.json(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
 }
 
 describe('OAuth2AccessTokenService', () => {

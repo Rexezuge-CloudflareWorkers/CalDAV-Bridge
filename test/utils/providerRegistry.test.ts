@@ -107,10 +107,10 @@ describe('CalendarProviderUtil range overlap', () => {
   });
 });
 
-function event(overrides: { start: string; end?: string } = { start: '2026-01-01T00:00:00Z' }): CalendarEvent {
+function event(overrides?: { start: string; end?: string }): CalendarEvent {
   return {
     uid: 'event@example.com',
-    start: { dateTime: overrides.start, timeZone: 'UTC' },
-    end: { dateTime: overrides.end ?? '2026-01-01T11:00:00Z', timeZone: 'UTC' },
+    start: { dateTime: overrides?.start ?? '2026-01-01T00:00:00Z', timeZone: 'UTC' },
+    end: { dateTime: overrides?.end ?? '2026-01-01T11:00:00Z', timeZone: 'UTC' },
   };
 }

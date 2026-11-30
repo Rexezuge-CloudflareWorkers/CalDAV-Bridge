@@ -37,12 +37,14 @@ describe('DAV request body limits', () => {
     const options = await fetchWorker(new Request('https://bridge.example.test/dav', { method: 'OPTIONS' }));
     expect(options.status).toBe(204);
 
-    const unknown = await fetchWorker(new Request('https://bridge.example.test/dav/unknown/path', { method: 'GET' }));
+    const unknown = await fetchWorker(new Request('https://bridge.example.test/dav/unknown/path'));
     expect(unknown.status).toBe(404);
   });
 });
 
-/** A well-formed `Authorization` header; the request is rejected on size before it is used. */
+/**
+A well-formed `Authorization` header; the request is rejected on size before it is used.
+*/
 function basicAuth(): string {
   return `Basic ${btoa('user:password')}`;
 }

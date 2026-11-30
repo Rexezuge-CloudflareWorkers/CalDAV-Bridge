@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DavPathUtil, DavRequestParser, DavResponseBuilder, ifMatchMatches, ifNoneMatchMatches } from '@caldav-bridge/backend-services/calendar';
+import {
+  DavPathUtil,
+  DavRequestParser,
+  DavResponseBuilder,
+  ifMatchMatches,
+  ifNoneMatchMatches,
+} from '@caldav-bridge/backend-services/calendar';
 import { BadRequestError } from '@rexezuge/errors';
 
 describe('DavPathUtil', () => {
@@ -398,7 +404,7 @@ describe('DavResponseBuilder', () => {
     ).text();
 
     expect(response).toContain('SUMMARY:A &amp; B &lt; C');
-    expect(response).toContain('DESCRIPTION:&lt;html&gt;\\n&lt;body&gt;One\\; Two &amp; Three&lt;/body&gt;\\n&lt;/html&gt;');
+    expect(response).toContain(String.raw`DESCRIPTION:&lt;html&gt;\n&lt;body&gt;One\; Two &amp; Three&lt;/body&gt;\n&lt;/html&gt;`);
   });
 
   it('returns calendar and error response headers', async () => {
@@ -439,7 +445,7 @@ describe('conditional etag matching', () => {
   });
 
   it('treats an absent condition as satisfied, since no precondition is being made', () => {
-    expect(ifMatchMatches(null, undefined)).toBe(true);
+    expect(ifMatchMatches(null)).toBe(true);
     expect(ifMatchMatches(null, 'etag-1')).toBe(true);
   });
 
@@ -466,11 +472,11 @@ describe('conditional etag matching', () => {
   });
 
   it('treats an escaped quote as tag content rather than a delimiter', () => {
-    expect(ifMatchMatches('"a\\"b"', '"a\\"b"')).toBe(true);
-    expect(ifMatchMatches('"a\\"b", "c"', '"c"')).toBe(true);
-    expect(ifMatchMatches('"a\\"b", "c"', '"a\\"b"')).toBe(true);
+    expect(ifMatchMatches(String.raw`"a\"b"`, String.raw`"a\"b"`)).toBe(true);
+    expect(ifMatchMatches(String.raw`"a\"b", "c"`, '"c"')).toBe(true);
+    expect(ifMatchMatches(String.raw`"a\"b", "c"`, String.raw`"a\"b"`)).toBe(true);
     // The escaped quote must not end the tag early, or `"b"` would satisfy it.
-    expect(ifMatchMatches('"a\\"b"', '"b"')).toBe(false);
+    expect(ifMatchMatches(String.raw`"a\"b"`, '"b"')).toBe(false);
   });
 
   it('treats an unterminated tag as matching nothing', () => {
@@ -483,7 +489,7 @@ describe('conditional etag matching', () => {
   // If-Match header kept the request busy for tens of seconds. The scan is
   // linear, so the Vitest timeout is the regression guard.
   it('answers a large unterminated escaped-quote list without pathological backtracking', () => {
-    const adversarial = '"' + '\\"'.repeat(100_000);
+    const adversarial = '"' + String.raw`\"`.repeat(100_000);
     expect(ifMatchMatches(adversarial, 'etag-1')).toBe(false);
     expect(ifNoneMatchMatches(adversarial, 'etag-1')).toBe(false);
   });

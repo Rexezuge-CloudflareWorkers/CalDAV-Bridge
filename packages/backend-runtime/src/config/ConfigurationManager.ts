@@ -15,6 +15,16 @@ import {
 } from '@caldav-bridge/shared/constants';
 import { EnvParser } from '@rexezuge/runtime';
 
+/**
+ * The only deployment environments that may use the local `DEV_AUTH_EMAIL` bypass.
+ */
+const BYPASS_ENVIRONMENTS: ReadonlySet<string> = new Set(['development', 'dev', 'local', 'test']);
+
+function trimmed(env: unknown, name: string): string | undefined {
+  const value = (env as Record<string, unknown> | null | undefined)?.[name];
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
+}
+
 class ConfigurationManager {
   // ─── Namespace groups ────────────────────────────────────────────────────────
 
@@ -34,6 +44,21 @@ class ConfigurationManager {
      */
     getAccessTokenMinValidSeconds: (env: unknown): number =>
       EnvParser.positiveInt(env, 'OAUTH2_ACCESS_TOKEN_MIN_VALID_SECONDS', DEFAULT_OAUTH2_ACCESS_TOKEN_MIN_VALID_SECONDS),
+  };
+
+  /**
+   * Cloudflare Access and the local bypass. These vars are read structurally: `DEV_AUTH_EMAIL` and `ENVIRONMENT` are
+   * deliberately absent from the wrangler template, so a deploy cannot enable the bypass by templating alone.
+   */
+  public static readonly auth = {
+    getTeamDomain: (env: unknown): string | undefined => trimmed(env, 'TEAM_DOMAIN')?.replace(/\/$/, ''),
+    getPolicyAud: (env: unknown): string | undefined => trimmed(env, 'POLICY_AUD'),
+    getDevAuthEmail: (env: unknown): string | undefined => trimmed(env, 'DEV_AUTH_EMAIL'),
+    /**
+     * An allow-list on `ENVIRONMENT`: only a name that says "local" or "test" qualifies, and an unset variable is
+     * production. A deny-list would open authentication for `staging` or a misspelled `prodcution`.
+     */
+    isBypassAllowed: (env: unknown): boolean => BYPASS_ENVIRONMENTS.has(trimmed(env, 'ENVIRONMENT')?.toLowerCase() ?? 'production'),
   };
 
   public static readonly limits = {

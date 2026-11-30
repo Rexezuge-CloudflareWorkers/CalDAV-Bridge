@@ -1,9 +1,11 @@
 import type { CalendarEvent, ProviderCalendar } from '@caldav-bridge/shared/model';
 
-/** The window an event list is requested for. Either bound may be absent. */
+/**
+The window an event list is requested for. Either bound may be absent.
+*/
 interface CalendarEventRange {
-  start?: string | undefined;
-  end?: string | undefined;
+  start?: string;
+  end?: string;
 }
 
 /**

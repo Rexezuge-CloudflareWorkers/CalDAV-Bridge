@@ -9,8 +9,8 @@ interface OAuth2AccessTokenEnv {
   DB: D1Queryable;
   AES_ENCRYPTION_KEY_SECRET: SecretsStoreSecret;
   OAUTH2_TOKEN_CACHE: KVNamespace;
-  OAUTH2_ACCESS_TOKEN_FALLBACK_TTL_SECONDS?: string | undefined;
-  OAUTH2_ACCESS_TOKEN_MIN_VALID_SECONDS?: string | undefined;
+  OAUTH2_ACCESS_TOKEN_FALLBACK_TTL_SECONDS?: string;
+  OAUTH2_ACCESS_TOKEN_MIN_VALID_SECONDS?: string;
 }
 
 class OAuth2AccessTokenService {

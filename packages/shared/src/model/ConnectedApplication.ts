@@ -3,25 +3,27 @@ import type { ConnectedApplicationStatus, ConnectionMethod, ProviderId } from '.
 interface OAuth2Credentials {
   clientId: string;
   clientSecret: string;
-  refreshToken?: string | undefined;
+  refreshToken?: string;
 }
 
 type ConnectedApplicationCredentials = OAuth2Credentials;
 
 interface ConnectedApplicationMetadata {
   applicationId: string;
-  /** Owning account. Identity is this id, never an address. */
+  /**
+  Owning account. Identity is this id, never an address.
+  */
   userId: string;
-  providerEmail?: string | null | undefined;
+  providerEmail?: string | null;
   displayName: string;
   providerId: ProviderId;
   connectionMethod: ConnectionMethod;
   status: ConnectedApplicationStatus;
-  oauth2RedirectUri?: string | undefined;
-  caldavBaseUrl?: string | undefined;
-  calendarCount?: number | undefined;
-  credentialCount?: number | undefined;
-  lastError?: string | null | undefined;
+  oauth2RedirectUri?: string;
+  caldavBaseUrl?: string;
+  calendarCount?: number;
+  credentialCount?: number;
+  lastError?: string | null;
   createdAt: number;
   updatedAt: number;
 }

@@ -12,15 +12,19 @@ type DavResourceKind = 'root' | 'principal' | 'calendarHome' | 'calendar' | 'obj
 
 interface DavPath {
   resource: DavResourceKind;
-  applicationId?: string | undefined;
-  calendarId?: string | undefined;
-  objectHref?: string | undefined;
+  applicationId?: string;
+  calendarId?: string;
+  objectHref?: string;
 }
 
-/** Namespace for the tokens this server issues, so a foreign one is recognisable. */
+/**
+Namespace for the tokens this server issues, so a foreign one is recognisable.
+*/
 const SYNC_TOKEN_PREFIX = 'caldav-bridge:';
 
-/** Percent-decoding that reports a malformed escape instead of throwing. */
+/**
+Percent-decoding that reports a malformed escape instead of throwing.
+*/
 function safeDecodeURIComponent(value: string): string | undefined {
   try {
     return decodeURIComponent(value);
@@ -70,7 +74,7 @@ class DavPathUtil {
    */
   public static isContainedObjectHref(objectHref: string): boolean {
     if (!objectHref || objectHref.includes('\\')) return false;
-    return !objectHref.split('/').some((segment) => segment === '.' || segment === '..');
+    return objectHref.split('/').every((segment) => !(segment === '.' || segment === '..'));
   }
 
   /**
@@ -146,9 +150,9 @@ class DavPathUtil {
     const parts = syncToken.slice(SYNC_TOKEN_PREFIX.length).split(':');
     if (parts.length !== 3) return { invalid: true };
     const [tokenApplicationId, tokenCalendarId, rawVersion] = parts;
-    if (safeDecodeURIComponent(tokenApplicationId as string) !== applicationId) return { invalid: true };
-    if (safeDecodeURIComponent(tokenCalendarId as string) !== calendarId) return { invalid: true };
-    if (!/^\d+$/.test(rawVersion as string)) return { invalid: true };
+    if (safeDecodeURIComponent(tokenApplicationId) !== applicationId) return { invalid: true };
+    if (safeDecodeURIComponent(tokenCalendarId) !== calendarId) return { invalid: true };
+    if (!/^\d+$/.test(rawVersion)) return { invalid: true };
     return { version: Number(rawVersion) };
   }
 }

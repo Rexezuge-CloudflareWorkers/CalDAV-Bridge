@@ -49,7 +49,7 @@ class UserService {
     return account;
   }
 
-  public async getCurrentUser(account: ResolvedAccount): Promise<CurrentUser> {
+  public async getCurrentUser(account: Pick<ResolvedAccount, 'id' | 'email'>): Promise<CurrentUser> {
     return {
       userId: account.id,
       // Always the account's current address, so the UI follows a change without

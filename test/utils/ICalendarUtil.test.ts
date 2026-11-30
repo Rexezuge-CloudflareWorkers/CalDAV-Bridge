@@ -30,12 +30,12 @@ describe('ICalendarUtil', () => {
     });
     const unfolded = unfold(ics);
 
-    expect(ics.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
-    expect(unfolded).toContain('SUMMARY:One\\\\Two\\, Three\\; Four\\nFive\\nSix\\nSeven');
+    expect(ics.replaceAll('\r\n', '')).not.toMatch(/[\r\n]/);
+    expect(unfolded).toContain(String.raw`SUMMARY:One\\Two\, Three\; Four\nFive\nSix\nSeven`);
     expect(unfolded).toContain(
-      'DESCRIPTION:<html>\\n<head>\\n<meta name="color-scheme" content="light dark">\\n</head>\\n<body>change &quot\\;Other notifications&quot\\;.</body>\\n</html>',
+      String.raw`DESCRIPTION:<html>\n<head>\n<meta name="color-scheme" content="light dark">\n</head>\n<body>change &quot\;Other notifications&quot\;.</body>\n</html>`,
     );
-    expect(unfolded).toContain('LOCATION:Room A\\nRoom B');
+    expect(unfolded).toContain(String.raw`LOCATION:Room A\nRoom B`);
   });
 
   it('folds long content using iCalendar continuation lines', () => {
@@ -59,7 +59,7 @@ describe('ICalendarUtil', () => {
         'UID:event-1@example.test',
         'SUMMARY:Planning',
         ' review',
-        'DESCRIPTION:Line one\\nLine two',
+        String.raw`DESCRIPTION:Line one\nLine two`,
         'STATUS:CONFIRMED',
         'DTSTART;VALUE=DATE:20260504',
         'DTEND;VALUE=DATE:20260505',
@@ -276,5 +276,5 @@ describe('ICalendarUtil', () => {
 });
 
 function unfold(ics: string): string {
-  return ics.replace(/\r\n[ \t]/g, '');
+  return ics.replaceAll(/\r\n[ \t]/g, '');
 }

@@ -10,7 +10,9 @@
 
 import { ICalendarUtil } from './ICalendarUtil';
 
-/** `TextEncoder` is stateless; one instance is enough for measuring bytes. */
+/**
+`TextEncoder` is stateless; one instance is enough for measuring bytes.
+*/
 const UTF8 = new TextEncoder();
 
 /**
@@ -18,7 +20,7 @@ const UTF8 = new TextEncoder();
  * usable date. A collection with no date at all is a provider quirk, and
  * reporting the current time is more useful than emitting an invalid date.
  */
-function httpDate(value?: string | undefined): string {
+function httpDate(value?: string): string {
   const date = value ? new Date(value) : new Date();
   return Number.isNaN(date.getTime()) ? new Date().toUTCString() : date.toUTCString();
 }
@@ -41,26 +43,37 @@ function unique(values: string[]): string[] {
  * event could otherwise make the whole Multi-Status document unparseable.
  */
 function escapeXml(value: string): string {
-  return stripXmlIllegalCharacters(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return stripXmlIllegalCharacters(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }
 
 function stripXmlIllegalCharacters(value: string): string {
-  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+  // The control characters are the point: XML 1.0 forbids them, so they are stripped from provider text before it is
+  // embedded in a response a client has to parse.
+  // eslint-disable-next-line no-control-regex -- matching the characters XML 1.0 forbids is this function's whole job
+  return value.replaceAll(/[\u0000-\u0008\v\f\u000E-\u001F]/g, '');
 }
 
-/** Undo `escapeXml`, plus the named and numeric entities a client may send. */
+/**
+Undo `escapeXml`, plus the named and numeric entities a client may send.
+*/
 function unescapeXml(value: string): string {
   return value
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
-    .replace(/&amp;/g, '&');
+    .replaceAll('&quot;', '"')
+    .replaceAll('&apos;', "'")
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replaceAll(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
+    .replaceAll('&amp;', '&');
 }
 
-/** The reason phrases DAV embeds in its own `<D:status>` elements. */
+/**
+The reason phrases DAV embeds in its own `<D:status>` elements.
+*/
 function statusText(status: number): string {
   return STATUS_TEXT[status] ?? 'Error';
 }
@@ -82,7 +95,9 @@ const STATUS_TEXT: Readonly<Record<number, string>> = {
   503: 'Service Unavailable',
 };
 
-/** The iCalendar body of an event, for `calendar-data` and `GET`. */
+/**
+The iCalendar body of an event, for `calendar-data` and `GET`.
+*/
 function toIcs(event: Parameters<typeof ICalendarUtil.toICS>[0]): string {
   return ICalendarUtil.toICS(event);
 }

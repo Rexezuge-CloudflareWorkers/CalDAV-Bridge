@@ -16,8 +16,8 @@ type DavPropMode = 'allprop' | 'prop' | 'propname';
 type DavReportKind = 'calendar-query' | 'calendar-multiget' | 'sync-collection' | 'unknown';
 
 interface DavTimeRange {
-  start?: string | undefined;
-  end?: string | undefined;
+  start?: string;
+  end?: string;
 }
 
 interface DavPropfindRequest {
@@ -29,10 +29,12 @@ interface DavReportRequest {
   type: DavReportKind;
   properties: string[];
   hrefs: string[];
-  syncToken?: string | undefined;
-  timeRange?: DavTimeRange | undefined;
-  /** Set when a `calendar-query` filter names something this server cannot evaluate. */
-  unsupportedFilter?: string | undefined;
+  syncToken?: string;
+  timeRange?: DavTimeRange;
+  /**
+  Set when a `calendar-query` filter names something this server cannot evaluate.
+  */
+  unsupportedFilter?: string;
 }
 
 const REPORT_KINDS: ReadonlySet<string> = new Set(['calendar-query', 'calendar-multiget', 'sync-collection']);
@@ -112,18 +114,20 @@ class DavRequestParser {
    * `VCALENDAR > VEVENT`, optionally carrying a single `time-range`. Anything
    * deeper, or any other `comp-filter`, is beyond what this server models.
    */
-  private static parseQueryFilter(xml: string): { timeRange?: DavTimeRange | undefined; unsupported?: string } {
+  private static parseQueryFilter(xml: string): { timeRange?: DavTimeRange; unsupported?: string } {
     const document = parseDavXml(xml);
     const calendarFilter = document.tags.find((tag) => !tag.closing && tag.localName === 'comp-filter');
     if (!calendarFilter) return { unsupported: 'missing comp-filter' };
     const calendarIndex = document.tags.indexOf(calendarFilter);
     if (attributeValue(calendarFilter.attributes, 'name') !== 'VCALENDAR') return { unsupported: 'unsupported calendar component' };
 
-    for (const child of document.tags.filter((tag) => !tag.closing && tag.parent === calendarIndex)) {
+    const children = document.tags.filter((tag) => !tag.closing && tag.parent === calendarIndex);
+    for (const child of children) {
       const childIndex = document.tags.indexOf(child);
       if (child.localName !== 'comp-filter') return { unsupported: `unsupported filter element: ${child.localName}` };
       if (attributeValue(child.attributes, 'name') !== 'VEVENT') return { unsupported: 'unsupported event component' };
-      for (const leaf of document.tags.filter((tag) => !tag.closing && tag.parent === childIndex)) {
+      const leaves = document.tags.filter((tag) => !tag.closing && tag.parent === childIndex);
+      for (const leaf of leaves) {
         if (leaf.localName !== 'time-range') return { unsupported: `unsupported filter element: ${leaf.localName}` };
       }
       const timeRange = DavRequestParser.extractTimeRange(document.source.slice(child.contentStart, child.contentEnd));
@@ -166,7 +170,7 @@ class DavRequestParser {
    * Anything unrecognised is returned as-is for the caller to reject, rather
    * than being coerced into a plausible instant.
    */
-  private static dateTimeFromICal(value?: string | undefined): string | undefined {
+  private static dateTimeFromICal(value?: string): string | undefined {
     if (!value) return undefined;
     const dateOnly = /^(\d{4})(\d{2})(\d{2})$/.exec(value);
     if (dateOnly) return `${dateOnly[1]}-${dateOnly[2]}-${dateOnly[3]}T00:00:00Z`;

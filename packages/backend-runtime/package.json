@@ -6,14 +6,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./base": "./src/base/index.ts",
-    "./base/*": "./src/base/*.ts",
     "./config": "./src/config/index.ts",
-    "./config/*": "./src/config/*.ts",
-    "./constants": "./src/constants/index.ts",
-    "./constants/*": "./src/constants/*.ts",
-    "./http": "./src/http/index.ts",
-    "./http/*": "./src/http/*.ts"
+    "./config/*": "./src/config/*.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

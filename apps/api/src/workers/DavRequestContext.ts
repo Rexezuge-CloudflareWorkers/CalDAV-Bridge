@@ -21,10 +21,14 @@ class DavRequestContext {
   private constructor(
     readonly env: Env,
     readonly request: Request,
-    /** The request body, already size-checked. Empty for methods that carry none. */
+    /**
+    The request body, already size-checked. Empty for methods that carry none.
+    */
     readonly body: string,
     readonly path: DavPath,
-    /** The application the presented credential is bound to. */
+    /**
+    The application the presented credential is bound to.
+    */
     readonly application: ConnectedApplication,
     readonly calendarService: CalendarService,
     readonly mappingDAO: CalendarObjectMappingDAO,
@@ -64,7 +68,9 @@ class DavRequestContext {
   }
 }
 
-/** DAV methods that carry a request body worth bounding. */
+/**
+DAV methods that carry a request body worth bounding.
+*/
 const DAV_BODY_METHODS: ReadonlySet<string> = new Set(['PROPFIND', 'REPORT', 'PUT']);
 
 function davBodyLimit(method: string): number {

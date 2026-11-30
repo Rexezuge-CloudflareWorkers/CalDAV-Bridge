@@ -192,7 +192,9 @@ function hrefsIn(body: string): string[] {
     .sort();
 }
 
-/** Response-level status codes, which is how a tombstone is reported. */
+/**
+Response-level status codes, which is how a tombstone is reported.
+*/
 function statusesIn(body: string): string[] {
   return responseBlocks(body)
     .filter((block) => !block.includes('<D:propstat>'))
@@ -200,7 +202,9 @@ function statusesIn(body: string): string[] {
     .sort();
 }
 
-/** The bodies of each top-level `<D:response>` element. */
+/**
+The bodies of each top-level `<D:response>` element.
+*/
 function responseBlocks(body: string): string[] {
   return [...body.matchAll(/<D:response>([\s\S]*?)<\/D:response>/g)].map((match) => match[1] as string);
 }
@@ -223,7 +227,9 @@ function event(id: string, slug: string): StubEvent {
   return { id, uid: `${slug}@example.com`, etag: `etag-${slug}` };
 }
 
-/** Answers the Google endpoints the DAV flow reaches, from an in-memory event list. */
+/**
+Answers the Google endpoints the DAV flow reaches, from an in-memory event list.
+*/
 function providerFetchStub(): typeof fetch {
   return (async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
@@ -232,7 +238,7 @@ function providerFetchStub(): typeof fetch {
       return json({ items: [{ id: CAL, summary: 'Primary', accessRole: 'owner', etag: 'cal-etag' }] });
     }
     if (url.pathname.includes('/events/')) {
-      const id = decodeURIComponent(url.pathname.split('/events/')[1] as string);
+      const id = decodeURIComponent(url.pathname.split('/events/', 2)[1] as string);
       const found = providerEvents.find((entry) => entry.id === id);
       return found ? json(googleEvent(found)) : new Response('{}', { status: 404 });
     }
@@ -254,7 +260,7 @@ function googleEvent(entry: StubEvent): Record<string, unknown> {
 }
 
 function json(value: unknown): Response {
-  return new Response(JSON.stringify(value), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  return Response.json(value, { status: 200, headers: { 'Content-Type': 'application/json' } });
 }
 
 // ── Fixture ─────────────────────────────────────────────────────────────────
@@ -267,7 +273,9 @@ function json(value: unknown): Response {
 // The kit's aes-gcm contract: base64 of exactly 32 bytes.
 const MASTER_KEY = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=';
 
-/** Provider credentials, encrypted the way the application DAO stores them. */
+/**
+Provider credentials, encrypted the way the application DAO stores them.
+*/
 const CREDENTIALS = { clientId: 'client-id', clientSecret: 'client-secret', refreshToken: 'refresh-token' };
 
 async function seedAccount(database: DatabaseSync): Promise<void> {
@@ -315,7 +323,7 @@ function workerEnv(database: DatabaseSync): Env {
     AES_ENCRYPTION_KEY_SECRET: { get: async () => MASTER_KEY },
     OAUTH2_TOKEN_CACHE: {
       get: async () => 'cached-access-token',
-      put: async () => undefined,
+      put: async () => {},
     } as unknown as KVNamespace,
   } as unknown as Env;
 }

@@ -1,6 +1,6 @@
 import type { OAuth2AuthorizationSession, OAuth2AuthorizationSessionInternal } from '@caldav-bridge/shared/model';
 import { TimestampUtil, UUIDUtil } from '@rexezuge/shared';
-import type { D1Queryable } from '../utils';
+import type { D1Queryable } from '@rexezuge/d1';
 
 class OAuth2AuthorizationSessionDAO {
   constructor(private readonly database: D1Queryable) {}

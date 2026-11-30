@@ -192,7 +192,7 @@ describe('CalendarProviderUtil', () => {
       '<!-- converted from text -->',
       '<style><!-- .EmailQuote { margin-left: 1pt; padding-left: 4pt; border-left: #800000 2px solid; } --></style></head>',
       '<body>',
-      `<font size="2"><span style="font-size:11pt;"><div class="PlainText">${escapeHtml(innerExchangeHtml).replace(/\n/g, '<br>\n')}</div></span></font>`,
+      `<font size="2"><span style="font-size:11pt;"><div class="PlainText">${escapeHtml(innerExchangeHtml).replaceAll('\n', '<br>\n')}</div></span></font>`,
       '</body>',
       '</html>',
     ].join('\n');
@@ -287,7 +287,7 @@ describe('CalendarProviderUtil', () => {
 
     // `String.fromCodePoint` throws outside the Unicode range; a crafted entity
     // reaching it would fail the whole listing.
-    expect(events[0]?.description).toBe('Emoji \u{1f600} ok, invalid &#x110000; and &#X110000; kept');
+    expect(events[0]?.description).toBe('Emoji \u{1F600} ok, invalid &#x110000; and &#X110000; kept');
   });
 
   // The `<br` line-break pattern used to re-partition whitespace quadratically
@@ -706,7 +706,7 @@ describe('CalendarProviderUtil', () => {
 });
 
 function jsonResponse(value: unknown, status = 200, headers: HeadersInit = {}): Response {
-  return new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json', ...headers } });
+  return Response.json(value, { status, headers: { 'Content-Type': 'application/json', ...headers } });
 }
 
 function preferHeader(fetchMock: ReturnType<typeof vi.fn<typeof fetch>>, callIndex: number): string | null {
@@ -714,5 +714,5 @@ function preferHeader(fetchMock: ReturnType<typeof vi.fn<typeof fetch>>, callInd
 }
 
 function escapeHtml(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }

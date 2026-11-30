@@ -1,6 +1,5 @@
 import { NotFoundError } from '@rexezuge/errors';
 import { PROVIDER_GOOGLE_CALENDAR } from '@caldav-bridge/shared/constants';
-import type { ProviderId } from '@caldav-bridge/shared/constants';
 import type { CalendarEvent, ProviderCalendar } from '@caldav-bridge/shared/model';
 import { GoogleCalendarProviderUtil } from './GoogleCalendarProviderUtil';
 import { OutlookCalendarProviderUtil } from './OutlookCalendarProviderUtil';
@@ -21,7 +20,7 @@ const PROVIDERS: Readonly<Record<string, CalendarProvider>> = {
 } satisfies Record<string, CalendarProvider>;
 
 class CalendarProviderUtil {
-  public static providerFor(providerId: ProviderId | string): CalendarProvider {
+  public static providerFor(providerId: string): CalendarProvider {
     const provider = PROVIDERS[providerId];
     // A `404` naming the id is the only safe answer: silently using the default
     // provider would read and write the wrong account's calendar.
@@ -29,16 +28,16 @@ class CalendarProviderUtil {
     return provider;
   }
 
-  public static getProfile(providerId: ProviderId | string, accessToken: string): Promise<{ emailAddress: string }> {
+  public static getProfile(providerId: string, accessToken: string): Promise<{ emailAddress: string }> {
     return CalendarProviderUtil.providerFor(providerId).getProfile(accessToken);
   }
 
-  public static listCalendars(providerId: ProviderId | string, accessToken: string): Promise<ProviderCalendar[]> {
+  public static listCalendars(providerId: string, accessToken: string): Promise<ProviderCalendar[]> {
     return CalendarProviderUtil.providerFor(providerId).listCalendars(accessToken);
   }
 
   public static listEvents(
-    providerId: ProviderId | string,
+    providerId: string,
     accessToken: string,
     calendarId: string,
     range: CalendarEventRange = {},
@@ -46,17 +45,12 @@ class CalendarProviderUtil {
     return CalendarProviderUtil.providerFor(providerId).listEvents(accessToken, calendarId, range);
   }
 
-  public static getEvent(
-    providerId: ProviderId | string,
-    accessToken: string,
-    calendarId: string,
-    eventId: string,
-  ): Promise<CalendarEvent> {
+  public static getEvent(providerId: string, accessToken: string, calendarId: string, eventId: string): Promise<CalendarEvent> {
     return CalendarProviderUtil.providerFor(providerId).getEvent(accessToken, calendarId, eventId);
   }
 
   public static upsertEvent(
-    providerId: ProviderId | string,
+    providerId: string,
     accessToken: string,
     calendarId: string,
     event: CalendarEvent,
@@ -66,7 +60,7 @@ class CalendarProviderUtil {
     return CalendarProviderUtil.providerFor(providerId).upsertEvent(accessToken, calendarId, event, providerEventId, expectedEtag);
   }
 
-  public static deleteEvent(providerId: ProviderId | string, accessToken: string, calendarId: string, eventId: string): Promise<void> {
+  public static deleteEvent(providerId: string, accessToken: string, calendarId: string, eventId: string): Promise<void> {
     return CalendarProviderUtil.providerFor(providerId).deleteEvent(accessToken, calendarId, eventId);
   }
 
@@ -84,14 +78,14 @@ class CalendarProviderUtil {
     if (!range.start && !range.end) return true;
     const eventStart = CalendarProviderUtil.toTime(event.start.dateTime || event.start.date);
     const eventEnd = CalendarProviderUtil.toTime(event.end.dateTime || event.end.date) ?? eventStart;
-    const rangeStart = CalendarProviderUtil.toTime(range.start) ?? Number.NEGATIVE_INFINITY;
-    const rangeEnd = CalendarProviderUtil.toTime(range.end) ?? Number.POSITIVE_INFINITY;
-    if (event.overrides?.some((override) => CalendarProviderUtil.eventOverlapsRange(override, range))) return true;
-    if (eventStart === undefined) return true;
+    const rangeStart = CalendarProviderUtil.toTime(range.start) ?? -Infinity;
+    const rangeEnd = CalendarProviderUtil.toTime(range.end) ?? Infinity;
+    if (event.overrides?.some((override) => CalendarProviderUtil.eventOverlapsRange(override, range)) || eventStart === undefined)
+      return true;
     return eventStart < rangeEnd && (eventEnd ?? eventStart) > rangeStart;
   }
 
-  private static toTime(value?: string | undefined): number | undefined {
+  private static toTime(value?: string): number | undefined {
     if (!value) return undefined;
     const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : new Date(value);
     return Number.isNaN(date.getTime()) ? undefined : date.getTime();
@@ -99,4 +93,5 @@ class CalendarProviderUtil {
 }
 
 export { CalendarProviderUtil };
-export type { CalendarEventRange };
+
+export { type CalendarEventRange } from './CalendarProvider';

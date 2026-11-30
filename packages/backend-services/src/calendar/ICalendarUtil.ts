@@ -30,7 +30,7 @@ class ICalendarUtil {
       ...(event.status ? [`STATUS:${event.status.toUpperCase()}`] : []),
       ICalendarUtil.dateLine('DTSTART', event.start),
       ICalendarUtil.dateLine('DTEND', event.end),
-      ...(!isOverride ? event.recurrence || [] : []),
+      ...(isOverride ? [] : event.recurrence || []),
       ...(event.attendees || []).map(
         (attendee) => `ATTENDEE;CN=${ICalendarUtil.escapeParam(attendee.name || attendee.email)}:mailto:${attendee.email}`,
       ),
@@ -39,7 +39,7 @@ class ICalendarUtil {
     ];
   }
 
-  private static alarmLines(alarm: NonNullable<CalendarEvent['alarms']>[number], eventSummary?: string | undefined): string[] {
+  private static alarmLines(alarm: NonNullable<CalendarEvent['alarms']>[number], eventSummary?: string): string[] {
     return [
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
@@ -65,7 +65,7 @@ class ICalendarUtil {
    * actual schedule, so an unparseable body has to fail loudly here instead.
    */
   public static fromICS(ics: string, fallbackUid: string): CalendarEvent {
-    const unfolded = ics.replace(/\r?\n[ \t]/g, '');
+    const unfolded = ics.replaceAll(/\r?\n[ \t]/g, '');
     const lines = unfolded.split(/\r?\n/);
     if (!ICalendarUtil.componentLines(lines, 'VCALENDAR')?.length)
       throw new BadRequestError('Request body is not wrapped in a VCALENDAR component.');
@@ -74,15 +74,15 @@ class ICalendarUtil {
     // An href addresses exactly one object, so a body carrying several VEVENTs
     // has no single meaning to write through it.
     if (eventBlocks.length > 1) throw new BadRequestError('Request body must contain exactly one VEVENT component.');
-    const eventLines = eventBlocks[0] as string[];
+    const eventLines = eventBlocks[0];
     const eventPropertyLines = ICalendarUtil.withoutComponentLines(eventLines, 'VALARM');
-    if (!eventPropertyLines.some((line) => ICalendarUtil.propertyName(line) === 'DTSTART'))
+    if (eventPropertyLines.every((line) => ICalendarUtil.propertyName(line) !== 'DTSTART'))
       throw new BadRequestError('VEVENT component is missing the required DTSTART property.');
     const get = (name: string): string | undefined => {
       const line = eventPropertyLines.find((item) => ICalendarUtil.propertyName(item) === name.toUpperCase());
       if (!line) return undefined;
       const index = line.indexOf(':');
-      return index >= 0 ? ICalendarUtil.unescape(line.slice(index + 1)) : undefined;
+      return index === -1 ? undefined : ICalendarUtil.unescape(line.slice(index + 1));
     };
     const start = ICalendarUtil.parseDateLine(eventPropertyLines, 'DTSTART');
     const end = ICalendarUtil.parseDateLine(eventPropertyLines, 'DTEND');
@@ -96,18 +96,18 @@ class ICalendarUtil {
       status: get('STATUS')?.toLowerCase(),
       start,
       end,
-      recurrence: recurrence.length ? recurrence : undefined,
-      alarms: alarms.length ? alarms : undefined,
+      recurrence: recurrence.length > 0 ? recurrence : undefined,
+      alarms: alarms.length > 0 ? alarms : undefined,
     };
   }
 
   public static eventHref(event: CalendarEvent): string {
     const source = event.id || event.uid || crypto.randomUUID();
-    return `${encodeURIComponent(source.replace(/[^a-zA-Z0-9_.-]/g, '-'))}.ics`;
+    return `${encodeURIComponent(source.replaceAll(/[^\w.-]/gi, '-'))}.ics`;
   }
 
   private static dateLine(name: string, value: CalendarEvent['start']): string {
-    if (value.date) return `${name};VALUE=DATE:${value.date.replace(/-/g, '')}`;
+    if (value.date) return `${name};VALUE=DATE:${value.date.replaceAll('-', '')}`;
     if (value.timeZone && value.timeZone !== 'UTC')
       return `${name};TZID=${ICalendarUtil.escapeParamValue(value.timeZone)}:${ICalendarUtil.toLocalStamp(value.dateTime || new Date().toISOString())}`;
     return `${name}:${ICalendarUtil.toUtcStamp(value.dateTime || new Date().toISOString())}`;
@@ -129,9 +129,9 @@ class ICalendarUtil {
       .map((alarmLines) => {
         const triggerLine = alarmLines.find((line) => ICalendarUtil.propertyName(line) === 'TRIGGER');
         const triggerMinutesBeforeStart = triggerLine ? ICalendarUtil.parseAlarmTrigger(triggerLine) : undefined;
-        if (triggerMinutesBeforeStart === undefined) return undefined;
+        if (triggerMinutesBeforeStart === undefined) return;
         const description = ICalendarUtil.propertyValue(alarmLines.find((line) => ICalendarUtil.propertyName(line) === 'DESCRIPTION'));
-        return { triggerMinutesBeforeStart, ...(description !== undefined ? { description } : {}) };
+        return { triggerMinutesBeforeStart, ...(description !== undefined && { description }) };
       })
       .filter((alarm): alarm is NonNullable<CalendarEvent['alarms']>[number] => Boolean(alarm));
   }
@@ -146,10 +146,17 @@ class ICalendarUtil {
   }
 
   private static durationMinutes(value: string): number | undefined {
-    const match = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i.exec(value);
-    if (!match) return undefined;
-    const [, sign, weeks, days, hours, minutes, seconds] = match;
-    if (![weeks, days, hours, minutes, seconds].some((part) => part !== undefined)) return undefined;
+    // Three small patterns rather than one: the sign and `P` designator, the date fields, then the time fields.
+    const head = /^([+-])?P(.*)$/i.exec(value);
+    if (!head) return undefined;
+    const date = /^(?:(\d+)W)?(?:(\d+)D)?(?:T(.*))?$/i.exec(head[2] ?? '');
+    if (!date) return undefined;
+    const time = /^(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i.exec(date[3] ?? '');
+    if (!time) return undefined;
+    const sign = head[1];
+    const [, weeks, days] = date;
+    const [, hours, minutes, seconds] = time;
+    if ([weeks, days, hours, minutes, seconds].every((part) => part === undefined)) return undefined;
     const totalMinutes =
       ICalendarUtil.numberPart(weeks) * 7 * 24 * 60 +
       ICalendarUtil.numberPart(days) * 24 * 60 +
@@ -159,7 +166,7 @@ class ICalendarUtil {
     return sign === '-' ? -totalMinutes : totalMinutes;
   }
 
-  private static numberPart(value?: string | undefined): number {
+  private static numberPart(value?: string): number {
     return value ? Number(value) : 0;
   }
 
@@ -218,12 +225,12 @@ class ICalendarUtil {
     return (index >= 0 ? line.slice(0, index) : line).toUpperCase();
   }
 
-  private static propertyValue(line?: string | undefined): string | undefined {
+  private static propertyValue(line?: string): string | undefined {
     const value = ICalendarUtil.rawPropertyValue(line);
     return value === undefined ? undefined : ICalendarUtil.unescape(value);
   }
 
-  private static rawPropertyValue(line?: string | undefined): string | undefined {
+  private static rawPropertyValue(line?: string): string | undefined {
     const index = line?.indexOf(':') ?? -1;
     return index >= 0 ? line?.slice(index + 1) : undefined;
   }
@@ -231,7 +238,7 @@ class ICalendarUtil {
   private static toUtcStamp(value: string): string {
     return new Date(value)
       .toISOString()
-      .replace(/[-:]/g, '')
+      .replaceAll(/[-:]/g, '')
       .replace(/\.\d{3}Z$/, 'Z');
   }
 
@@ -241,7 +248,7 @@ class ICalendarUtil {
   }
 
   private static toLocalStamp(value: string): string {
-    return value.replace(/[-:]/g, '').replace(/(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/, '');
+    return value.replaceAll(/[-:]/g, '').replace(/(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/, '');
   }
 
   private static fromLocalStamp(value: string): string {
@@ -253,30 +260,34 @@ class ICalendarUtil {
     const parameters = line.slice(0, line.indexOf(':')).split(';').slice(1);
     const parameter = parameters.find((item) => item.toUpperCase().startsWith(`${name.toUpperCase()}=`));
     const value = parameter?.slice(parameter.indexOf('=') + 1);
-    return value?.replace(/^"|"$/g, '');
+    return value?.replaceAll(/^"|"$/g, '');
   }
 
   private static escape(value: string): string {
     return value
-      .replace(/\\/g, '\\\\')
-      .replace(/\r\n|\r|\n/g, '\\n')
-      .replace(/,/g, '\\,')
-      .replace(/;/g, '\\;');
+      .replaceAll('\\', '\\\\')
+      .replaceAll(/\r\n|\r|\n/g, String.raw`\n`)
+      .replaceAll(',', String.raw`\,`)
+      .replaceAll(';', String.raw`\;`);
   }
 
   private static unescape(value: string): string {
-    return value.replace(/\\n/g, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
+    return value
+      .replaceAll(String.raw`\n`, '\n')
+      .replaceAll(String.raw`\,`, ',')
+      .replaceAll(String.raw`\;`, ';')
+      .replaceAll('\\\\', '\\');
   }
 
   private static escapeParam(value: string): string {
     return `"${value
-      .replace(/\^/g, '^^')
-      .replace(/\r\n|\r|\n/g, '^n')
-      .replace(/"/g, "^'")}"`;
+      .replaceAll('^', '^^')
+      .replaceAll(/\r\n|\r|\n/g, '^n')
+      .replaceAll('"', "^'")}"`;
   }
 
   private static escapeParamValue(value: string): string {
-    return value.replace(/\\/g, '\\\\').replace(/[,;:]/g, '\\$&');
+    return value.replaceAll('\\', '\\\\').replaceAll(/[,;:]/g, String.raw`\$&`);
   }
 
   private static foldLines(lines: string[]): string[] {

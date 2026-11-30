@@ -76,8 +76,8 @@ describe('DAV request hardening', () => {
       expect(body).not.toContain('a&<b');
       expect(body).not.toContain('x"y');
       // Every emitted name is a well-formed XML name.
-      for (const match of body.matchAll(/<[A-Za-z_:][^/>]*\/>/g)) {
-        expect(match[0]).toMatch(/^<[A-Za-z_][\w.-]*:[A-Za-z_][\w.-]*\/>$/);
+      for (const match of body.matchAll(/<[A-Z_:][^/>]*\/>/gi)) {
+        expect(match[0]).toMatch(/^<[A-Z_][\w.-]*:[A-Z_][\w.-]*\/>$/i);
       }
     });
 
@@ -96,7 +96,8 @@ describe('DAV request hardening', () => {
         properties: ['calendar-data'],
       }).text();
 
-      expect(body).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/);
+      // eslint-disable-next-line no-control-regex -- asserting that XML-forbidden control characters never reach the response
+      expect(body).not.toMatch(/[\u0000-\u0008\v\f\u000E-\u001F]/);
       expect(body).toContain('before');
       expect(body).toContain('after');
     });

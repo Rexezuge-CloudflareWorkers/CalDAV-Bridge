@@ -1,33 +1,33 @@
 interface ProviderCalendar {
   id: string;
   name: string;
-  description?: string | undefined;
-  timeZone?: string | undefined;
-  readOnly?: boolean | undefined;
-  etag?: string | undefined;
+  description?: string;
+  timeZone?: string;
+  readOnly?: boolean;
+  etag?: string;
 }
 
 interface CalendarEventDateTime {
-  date?: string | undefined;
-  dateTime?: string | undefined;
-  timeZone?: string | undefined;
+  date?: string;
+  dateTime?: string;
+  timeZone?: string;
 }
 
 interface CalendarAttendee {
   email: string;
-  name?: string | undefined;
+  name?: string;
 }
 
 interface CalendarEventAlarm {
   triggerMinutesBeforeStart: number;
-  description?: string | undefined;
+  description?: string;
 }
 
 interface CalendarEvent {
-  id?: string | undefined;
+  id?: string;
   uid: string;
-  etag?: string | undefined;
-  recurrenceId?: CalendarEventDateTime | undefined;
+  etag?: string;
+  recurrenceId?: CalendarEventDateTime;
   /**
    * The id of the series this occurrence belongs to, when the provider expands
    * a recurring series into one object per occurrence. Present only on the
@@ -35,19 +35,19 @@ interface CalendarEvent {
    * regroup instances into a single event with `overrides`, so it does not
    * survive into anything a client receives.
    */
-  recurringSeriesId?: string | undefined;
-  summary?: string | undefined;
-  description?: string | undefined;
-  location?: string | undefined;
-  status?: string | undefined;
+  recurringSeriesId?: string;
+  summary?: string;
+  description?: string;
+  location?: string;
+  status?: string;
   start: CalendarEventDateTime;
   end: CalendarEventDateTime;
-  created?: string | undefined;
-  updated?: string | undefined;
-  recurrence?: string[] | undefined;
-  attendees?: CalendarAttendee[] | undefined;
-  alarms?: CalendarEventAlarm[] | undefined;
-  overrides?: CalendarEvent[] | undefined;
+  created?: string;
+  updated?: string;
+  recurrence?: string[];
+  attendees?: CalendarAttendee[];
+  alarms?: CalendarEventAlarm[];
+  overrides?: CalendarEvent[];
 }
 
 interface CalendarObjectMappingInternal {

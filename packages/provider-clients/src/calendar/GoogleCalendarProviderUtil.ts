@@ -4,7 +4,9 @@ import { fetchProviderJson } from './BaseCalendarHttp';
 import { CalendarProviderUtil } from './CalendarProviderUtil';
 import type { CalendarEventRange } from './CalendarProvider';
 
-/** The Google implementation of `ICalendarProvider`, reached only through `CalendarProviderUtil`. */
+/**
+The Google implementation of `ICalendarProvider`, reached only through `CalendarProviderUtil`.
+*/
 class GoogleCalendarProviderUtil {
   public static async getProfile(accessToken: string): Promise<{ emailAddress: string }> {
     const data = await fetchProviderJson<{ email?: string }>('https://www.googleapis.com/oauth2/v2/userinfo', accessToken);
@@ -19,7 +21,7 @@ class GoogleCalendarProviderUtil {
       const url = new URL('https://www.googleapis.com/calendar/v3/users/me/calendarList');
       url.searchParams.set('maxResults', '250');
       if (pageToken) url.searchParams.set('pageToken', pageToken);
-      const data = await fetchProviderJson<{ items?: GoogleCalendar[]; nextPageToken?: string }>(url.toString(), accessToken);
+      const data = await fetchProviderJson<{ items?: GoogleCalendar[]; nextPageToken?: string }>(url.href, accessToken);
       calendars.push(...(data.items || []));
       pageToken = data.nextPageToken;
     } while (pageToken);
@@ -56,16 +58,16 @@ class GoogleCalendarProviderUtil {
       if (range.start) url.searchParams.set('timeMin', range.start);
       if (range.end) url.searchParams.set('timeMax', range.end);
       if (pageToken) url.searchParams.set('pageToken', pageToken);
-      const data = await fetchProviderJson<{ items?: GoogleEvent[]; nextPageToken?: string }>(url.toString(), accessToken);
+      const data = await fetchProviderJson<{ items?: GoogleEvent[]; nextPageToken?: string }>(url.href, accessToken);
       events.push(...(data.items || []));
       pageToken = data.nextPageToken;
     } while (pageToken);
     // The API's own `timeMin`/`timeMax` is a hint, not a guarantee -- an event
     // overlapping the boundary still comes back -- so the window is also applied
     // here, where a series is judged by any of its occurrences.
-    return GoogleCalendarProviderUtil.regroupRecurringEvents(events.map(GoogleCalendarProviderUtil.fromGoogleEvent)).filter((event) =>
-      CalendarProviderUtil.eventOverlapsRange(event, range),
-    );
+    return GoogleCalendarProviderUtil.regroupRecurringEvents(
+      events.map((event) => GoogleCalendarProviderUtil.fromGoogleEvent(event)),
+    ).filter((event) => CalendarProviderUtil.eventOverlapsRange(event, range));
   }
 
   /**
@@ -122,9 +124,10 @@ class GoogleCalendarProviderUtil {
     const ends = (event.overrides ?? [])
       .map((override) => override.end?.dateTime ?? override.end?.date)
       .filter((value): value is string => Boolean(value));
-    if (!ends.length) return event;
-    const latest = ends.reduce((furthest, candidate) =>
-      new Date(candidate).getTime() > new Date(furthest).getTime() ? candidate : furthest,
+    if (ends.length === 0) return event;
+    const latest = ends.reduce(
+      (furthest, candidate) => (new Date(candidate).getTime() > new Date(furthest).getTime() ? candidate : furthest),
+      ends[0] ?? '',
     );
     return { ...event, end: { dateTime: latest, timeZone: 'UTC' } };
   }

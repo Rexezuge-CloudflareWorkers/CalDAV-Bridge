@@ -1,7 +1,9 @@
 const DEFAULT_MAX_APPLICATIONS_PER_USER = '99';
 const DEFAULT_OAUTH2_STATE_EXPIRY_MINUTES = '15';
 const DEFAULT_OAUTH2_ACCESS_TOKEN_FALLBACK_TTL_SECONDS = '3600';
-/** Seconds of remaining life required before a cached access token is used. */
+/**
+Seconds of remaining life required before a cached access token is used.
+*/
 const DEFAULT_OAUTH2_ACCESS_TOKEN_MIN_VALID_SECONDS = '60';
 const DEFAULT_MAX_CALDAV_CREDENTIALS_PER_APPLICATION = '5';
 const DEFAULT_DEFAULT_CALDAV_CREDENTIAL_EXPIRY_DAYS = '365';
@@ -20,9 +22,13 @@ const DEFAULT_DB_CLEANUP_EMPTY_USER_RETENTION_DAYS = '90';
  * hostile one can ask for before the request is parsed at all.
  */
 const DAV_REQUEST_BODY_MAX_BYTES = 64 * 1024;
-/** Byte ceiling for a `PUT` body. Advertised to clients as `max-resource-size`. */
+/**
+Byte ceiling for a `PUT` body. Advertised to clients as `max-resource-size`.
+*/
 const DAV_RESOURCE_MAX_BYTES = 10 * 1024 * 1024;
-/** Ceiling on hrefs in one `calendar-multiget`; each one costs a provider round-trip. */
+/**
+Ceiling on hrefs in one `calendar-multiget`; each one costs a provider round-trip.
+*/
 const DAV_MULTIGET_MAX_HREFS = 256;
 
 export {

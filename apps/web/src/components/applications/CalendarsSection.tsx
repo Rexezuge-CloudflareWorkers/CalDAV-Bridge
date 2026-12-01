@@ -1,4 +1,4 @@
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { Card, CardHeader, CardTitle } from '@rexezuge/web';
 import type { ProviderCalendar } from '../../types';
 
 export function CalendarsSection({ calendars }: { calendars: ProviderCalendar[] }) {

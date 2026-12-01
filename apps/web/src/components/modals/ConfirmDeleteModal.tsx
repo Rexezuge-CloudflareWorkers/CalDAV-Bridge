@@ -1,6 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
-import { ModalShell } from '@rexezuge/web';
-import { Button } from '../ui/Button';
+import { Button, ModalShell } from '@rexezuge/web';
 
 export function ConfirmDeleteModal({
   displayName,

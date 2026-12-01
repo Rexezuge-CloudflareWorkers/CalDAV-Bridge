@@ -1,6 +1,4 @@
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Input } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Input } from '@rexezuge/web';
 import { formatExpiryTimestamp, formatTimestamp } from '../../lib/format';
 import type { CalDavCredential } from '../../types';
 
@@ -44,7 +42,7 @@ export function CredentialsSection({
           placeholder="Desktop Calendar"
           aria-label="Credential Name"
         />
-        <Button onClick={onGenerate} loading={generating} className="shrink-0">
+        <Button variant="primary" onClick={onGenerate} loading={generating} className="shrink-0">
           Generate
         </Button>
       </div>

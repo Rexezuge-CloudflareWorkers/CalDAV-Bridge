@@ -234,11 +234,15 @@ class DavResponseBuilder {
     const headers = new Headers(responseHeaders);
     if (status === 401) headers.set('WWW-Authenticate', 'Basic realm="CalDAV Bridge", charset="UTF-8"');
     if (status === 405) headers.set('Allow', DavResponseBuilder.allowHeader());
-    return DavResponseBuilder.xmlResponse(
-      `<?xml version="1.0" encoding="utf-8"?><D:error xmlns:D="DAV:"><D:responsedescription>${escapeXml(message)}</D:responsedescription></D:error>`,
-      status,
-      headers,
-    );
+    return DavResponseBuilder.xmlResponse(DavResponseBuilder.errorBody(message), status, headers);
+  }
+
+  /**
+  The `DAV:error` document (RFC 4918 section 16) for a failure, the one body both `davError` and the kit's per-path error
+  shape answer with. The message is escaped; pass only text that is already safe to expose.
+  */
+  public static errorBody(message: string): string {
+    return `<?xml version="1.0" encoding="utf-8"?><D:error xmlns:D="DAV:"><D:responsedescription>${escapeXml(message)}</D:responsedescription></D:error>`;
   }
 
   /**

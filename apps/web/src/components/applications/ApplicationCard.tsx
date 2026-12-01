@@ -1,4 +1,4 @@
-import { cn } from '../../lib/utils';
+import { cn } from '@rexezuge/web';
 import { ConnectionBadge } from '../ui/Badge';
 import type { ConnectedApplication } from '../../types';
 import { providerLabels } from '../../types';

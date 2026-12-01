@@ -1,6 +1,4 @@
-import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
-import { EmptyState } from '@rexezuge/web';
+import { Button, Card, EmptyState } from '@rexezuge/web';
 import { ConnectionDetails } from '../applications/ConnectionDetails';
 import { CredentialsSection } from '../applications/CredentialsSection';
 import { CalendarsSection } from '../applications/CalendarsSection';
@@ -49,7 +47,9 @@ export function ApplicationDetailView({
           <div className="grid justify-items-start gap-2">
             <h3 className="text-base font-semibold text-[var(--color-text-primary)]">Application Not Found</h3>
             <p className="text-sm text-[var(--color-text-secondary)]">The Selected Application Could Not Be Found For Your Account.</p>
-            <Button onClick={onBack}>Back To Applications</Button>
+            <Button variant="primary" onClick={onBack}>
+              Back To Applications
+            </Button>
           </div>
         }
       />
@@ -73,7 +73,7 @@ export function ApplicationDetailView({
           <h1 className="text-3xl font-bold tracking-tight text-[var(--color-text-primary)] break-words">{application.displayName}</h1>
           <p className="text-sm text-[var(--color-text-secondary)] mt-1">{application.providerEmail || 'OAuth Is Not Connected Yet.'}</p>
         </div>
-        <Button onClick={onReconnect} loading={reconnecting} className="shrink-0">
+        <Button variant="primary" onClick={onReconnect} loading={reconnecting} className="shrink-0">
           {application.status === 'connected' ? 'Reconnect OAuth2' : 'Connect OAuth2'}
         </Button>
       </Card>

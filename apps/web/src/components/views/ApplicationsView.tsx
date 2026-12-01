@@ -1,6 +1,4 @@
-import { EmptyState } from '@rexezuge/web';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { Button, Card, CardHeader, CardTitle, EmptyState } from '@rexezuge/web';
 import { ApplicationCard } from '../applications/ApplicationCard';
 import type { ConnectedApplication, CurrentUser } from '../../types';
 
@@ -25,7 +23,7 @@ export function ApplicationsView({
             Manage OAuth Calendar Applications And Open Each One For CalDAV Credentials And Calendars.
           </p>
         </div>
-        <Button onClick={onConnect} size="lg" className="shrink-0">
+        <Button variant="primary" onClick={onConnect} size="lg" className="shrink-0">
           Connect Calendar
         </Button>
       </Card>
@@ -56,7 +54,9 @@ export function ApplicationsView({
                 <p className="text-sm text-[var(--color-text-secondary)]">
                   Create An Application To Connect Google Calendar Or Outlook Calendar.
                 </p>
-                <Button onClick={onConnect}>Connect Calendar</Button>
+                <Button variant="primary" onClick={onConnect}>
+                  Connect Calendar
+                </Button>
               </div>
             }
           />

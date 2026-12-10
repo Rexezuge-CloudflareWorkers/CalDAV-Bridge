@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@rexezuge/web": "catalog:",
-    "lucide-react": "1.61.0",
+    "lucide-react": "1.88.0",
     "react": "^19.3.x",
     "react-dom": "^19.3.x",
     "tailwind-merge": "3.7.0",

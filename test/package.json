@@ -28,7 +28,7 @@
     "@testing-library/react": "^16.3.3",
     "hono": "^4.13.14",
     "i18next": "^27.2.9",
-    "lucide-react": "1.61.0",
+    "lucide-react": "1.88.0",
     "react": "^19.3.x",
     "react-dom": "^19.3.x",
     "react-i18next": "^18.0.3",
